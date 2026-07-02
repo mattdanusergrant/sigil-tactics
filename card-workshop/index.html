@@ -504,11 +504,12 @@ GAMES.push({
     // meadow = ONE ascending straight of consecutive-rank cards (any suits). Seed with any single card,
     //   then extend one at a time by ±1 rank from either end; only the two ends are ever accessible.
     let piles, stock, drawn, hollows, meadow, pairs, sel, history, over;
+    let auto=false, autoTimer=null;                          // "Auto" = match pairs only (never touches the meadow)
     const canPark = c => meadow.length===0 || rv(c)===rv(meadow[0])-1 || rv(c)===rv(meadow[meadow.length-1])+1;
     const parkMeadow = c => { if(!meadow.length || rv(c)===rv(meadow[0])-1) meadow.unshift(c); else meadow.push(c); };
     const normalize = p => { if(p.arr.length===0) p.down=0; else if(p.down>=p.arr.length) p.down=p.arr.length-1; };
-    // each empty hollow auto-fills with the top card of the burrow directly beneath it (same column)
-    const settle = () => { for(let i=0;i<PILES;i++){ if(hollows[i].length===0 && piles[i].arr.length){ hollows[i].push(piles[i].arr.pop()); normalize(piles[i]); } } };
+    // each empty hollow reveals the FACE-DOWN card nearest it (top of the burrow, arr[0]) — the face-up front stays put
+    const settle = () => { for(let i=0;i<PILES;i++){ const p=piles[i]; if(hollows[i].length===0 && p.arr.length){ hollows[i].push(p.arr.shift()); if(p.down>0) p.down--; normalize(p); } } };
     const drawRoom = () => hollows.some(h=>h.length===0) || piles.some(p=>!p.arr.length); // somewhere a drawn card can land
     function refCard(ref){ if(!ref) return null;
       if(ref.k==='pile'){ const p=piles[ref.i]; return p.arr.length? p.arr[p.arr.length-1] : null; }
@@ -529,8 +530,8 @@ GAMES.push({
       computeScale();                                    // fit card size to the current screen width
       const d=shuffle(makeDeck({ranks:['A','2','3','4','5','6','7','8','9','10','J']})); // 44
       piles=[]; let i=0;
-      const SIZES=[5,6,7,8,7,6,5];  // after auto-fill, face-down per burrow = size-2 = 3,4,5,6,5,4,3
-      for(let p=0;p<PILES;p++){ const n=SIZES[p]; piles.push({arr:d.slice(i,i+n), down:n}); i+=n; } // all face-down
+      const SIZES=[5,6,7,8,7,6,5];  // after the first reveal, face-down per burrow = size-2 = 3,4,5,6,5,4,3
+      for(let p=0;p<PILES;p++){ const n=SIZES[p]; piles.push({arr:d.slice(i,i+n), down:n-1}); i+=n; } // one face-up front each; rest face-down
       hollows=Array.from({length:HOLL},()=>[]);
       meadow=[];                                        // empty — one straight, seeded by any card then extended ±1
       stock=[]; drawn=null;                            // every card is dealt — no draw pile
@@ -551,7 +552,30 @@ GAMES.push({
       if(acc.some(c=>canPark(c))) return true;     // can extend the meadow straight to dig
       return false;
     }
-    function afterMove(){ settle(); if(pairs===TOTAL){ over=true; return finishWin(); } render(); }
+    function afterMove(){ settle(); if(pairs===TOTAL){ over=true; stopAuto(); return finishWin(); } render(); }
+    // ---- Auto: match any available pair, one step at a time; never parks to the meadow ----
+    function findMatchPair(){
+      const refs=[];
+      piles.forEach((p,i)=>{ if(p.arr.length && p.down<p.arr.length) refs.push({k:'pile',i}); }); // face-up fronts only
+      if(drawn) refs.push({k:'drawn'});
+      hollows.forEach((h,i)=>{ if(h.length) refs.push({k:'holl',i}); });
+      if(meadow.length){ refs.push({k:'res',i:'lo'}); if(meadow.length>1) refs.push({k:'res',i:'hi'}); }
+      for(let a=0;a<refs.length;a++) for(let b=a+1;b<refs.length;b++){
+        const ca=refCard(refs[a]), cb=refCard(refs[b]);
+        if(ca&&cb&&match(ca,cb)) return [refs[a],refs[b]];
+      }
+      return null;
+    }
+    function stopAuto(){ auto=false; if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; } if(root.querySelector('#prog')) render(); }
+    function startAuto(){ if(over) return; auto=true; sel=null; autoTick(); }
+    function autoTick(){
+      if(!auto) return;
+      if(over){ stopAuto(); return; }
+      const m=findMatchPair();
+      if(!m){ stopAuto(); return; }                 // no moves available → toggle off
+      pushHist(); removeRef(m[0]); removeRef(m[1]); pairs++; afterMove();
+      if(auto && !over) autoTimer=setTimeout(autoTick, 300);
+    }
     function clickCard(ref){                                  // pile fronts & the drawn card: select / match
       if(over) return; const card=refCard(ref); if(!card) return;
       if(!sel){ sel=ref; render(); return; }
@@ -597,7 +621,7 @@ GAMES.push({
     }
 
     root.innerHTML=`
-      <p class="muted">Match every pair of the <b>same animal</b> (same colour + number). Each <b>hollow auto-fills</b> from the <b>burrow</b> directly beneath it — so clearing a hollow pulls up and <b>uncovers</b> the next critter. Nothing stacks. The <b>Meadow</b> holds one <b>straight</b>: set aside any single card, then extend it one at a time by ±1 in number from either end (any suits). Only the two <b>ends</b> of the straight are in play. Clear all 22 pairs. Undo anytime.</p>
+      <p class="muted">Match every pair of the <b>same animal</b> (same colour + number). Each <b>hollow</b> reveals the <b>face-down</b> critter nearest it in the <b>burrow</b> below — so clearing a hollow <b>uncovers</b> the next one (the face-up front stays put). Nothing stacks. The <b>Meadow</b> holds one <b>straight</b>: set aside any single card, then extend it one at a time by ±1 in number from either end (any suits). Only the two <b>ends</b> of the straight are in play. Clear all 22 pairs. Undo anytime.</p>
       <div class="felt" style="background:radial-gradient(circle at 50% 6%, #1c4f33, #0c2a1b);width:fit-content;max-width:100%;margin:0 auto">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:20px">
           <div class="row" id="deckrow" style="gap:12px;align-items:flex-start">
@@ -613,17 +637,20 @@ GAMES.push({
       </div>
       <div class="row" style="margin-top:12px">
         <button class="btn alt" id="undo">↶ Undo</button>
+        <button class="btn alt" id="auto">▶ Auto-match</button>
         <button class="btn alt" id="newgame">New game</button>
         <span class="muted" id="hint"></span>
       </div>`;
-    root.querySelector('#undo').onclick=undo;
-    root.querySelector('#newgame').onclick=newDeal;
+    root.querySelector('#undo').onclick=()=>{ stopAuto(); undo(); };
+    root.querySelector('#auto').onclick=()=>{ if(auto) stopAuto(); else startAuto(); };
+    root.querySelector('#newgame').onclick=()=>{ stopAuto(); newDeal(); };
 
     function render(){
       const prog=root.querySelector('#prog'); if(!prog) return;       // win screen replaced the scaffold
       const stockEl=root.querySelector('#stock'), drawnEl=root.querySelector('#drawn'),
             boardEl=root.querySelector('#board'), meadowEl=root.querySelector('#meadow'), hint=root.querySelector('#hint');
       prog.textContent=`Pairs ${pairs}/${TOTAL}`;
+      const autoBtn=root.querySelector('#auto'); if(autoBtn){ autoBtn.textContent = auto?'⏸ Auto-match (on)':'▶ Auto-match'; autoBtn.style.borderColor = auto?'#8fe0b0':''; }
       const deckrow=root.querySelector('#deckrow'); if(deckrow) deckrow.style.display=(stock.length||drawn)?'':'none'; // hide when there's no draw pile
       const selCard = sel ? refCard(sel) : null;
       const canMatch = card => !!selCard && card!==selCard && match(selCard,card);
@@ -697,7 +724,7 @@ GAMES.push({
     const onResize = () => { const p=CW; computeScale(); if(p!==CW && root.querySelector('#prog')) render(); };
     if(window.addEventListener) window.addEventListener('resize', onResize);
     newDeal();
-    return () => { if(window.removeEventListener) window.removeEventListener('resize', onResize); };
+    return () => { if(autoTimer) clearTimeout(autoTimer); if(window.removeEventListener) window.removeEventListener('resize', onResize); };
   }
 });
 
