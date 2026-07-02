@@ -456,7 +456,7 @@ GAMES.push({
 GAMES.push({
   id:'bramblewake', title:'Bramblewake', players:'1 player', tag:'solitaire · pairs · no stacking',
   chips:[{k:'custom',t:'fae deck'}],
-  blurb:'A fae matching solitaire: pair every animal across a two-part bestiary — red (Pegasus→Horse) and black (Unicorn→Seal). All 44 cards deal into 7 burrows with a hollow above each (14 face-up to start); dig to uncover critters, set a blocker aside in the Meadow (one card per spot — never stacked), and undo freely.',
+  blurb:'A fae matching solitaire: pair every animal across a two-part bestiary — red (Pegasus→Horse) and black (Unicorn→Seal). All 44 cards deal into 7 burrows with a hollow above each (14 face-up to start); dig to uncover critters, set blockers aside in the Meadow — one growing straight you extend ±1 from either end — and undo freely.',
   mount(root){
     // creature depends on COLOUR × RANK: red suits (♥♦) and black suits (♠♣) are
     // two parallel families of eleven. Suits render as the normal four pips.
@@ -496,12 +496,16 @@ GAMES.push({
       return d;
     }
     const match = (a,b) => a.color===b.color && a.r===b.r;   // pair = same animal (colour + rank)
-    const HOLL=7, TOTAL=22, PILES=7, MEADOW=5;   // 7 burrows (ends 5 down+1 up, middles 4 down+1 up)=37, 7 hollows all seeded, no deck; 14 face-up at start; 5 single-card meadow reserves
+    const rv = c => c.r==='A'?1 : c.r==='J'?11 : +c.r;        // rank value 1..11 (for the meadow straight)
+    const HOLL=7, TOTAL=22, PILES=7;   // 7 burrows (ends 5 down+1 up, middles 4 down+1 up)=37, 7 hollows all seeded, no deck; 14 face-up at start
 
     // ---- state ----
     // pile = {arr,down} (front=arr[last], face-up; idx<down face-down). hollows[i]=stack (holds 0-1, no stacking).
-    // meadow[i] = one parked card or null (never stacked) — the only place to set a blocker aside.
+    // meadow = ONE ascending straight of consecutive-rank cards (any suits). Seed with any single card,
+    //   then extend one at a time by ±1 rank from either end; only the two ends are ever accessible.
     let piles, stock, drawn, hollows, meadow, pairs, sel, history, over;
+    const canPark = c => meadow.length===0 || rv(c)===rv(meadow[0])-1 || rv(c)===rv(meadow[meadow.length-1])+1;
+    const parkMeadow = c => { if(!meadow.length || rv(c)===rv(meadow[0])-1) meadow.unshift(c); else meadow.push(c); };
     const normalize = p => { if(p.arr.length===0) p.down=0; else if(p.down>=p.arr.length) p.down=p.arr.length-1; };
     // each empty hollow auto-fills with the top card of the burrow directly beneath it (same column)
     const settle = () => { for(let i=0;i<PILES;i++){ if(hollows[i].length===0 && piles[i].arr.length){ hollows[i].push(piles[i].arr.pop()); normalize(piles[i]); } } };
@@ -510,12 +514,12 @@ GAMES.push({
       if(ref.k==='pile'){ const p=piles[ref.i]; return p.arr.length? p.arr[p.arr.length-1] : null; }
       if(ref.k==='drawn') return drawn;
       if(ref.k==='holl'){ const s=hollows[ref.i]; return s.length? s[s.length-1] : null; }
-      if(ref.k==='res') return meadow[ref.i];
+      if(ref.k==='res'){ if(!meadow.length) return null; return ref.i==='lo'? meadow[0] : meadow[meadow.length-1]; }
       return null; }
     const sameRef = (a,b) => a&&b&&a.k===b.k&&a.i===b.i;
     function removeRef(ref){ if(ref.k==='pile'){ piles[ref.i].arr.pop(); normalize(piles[ref.i]); }
       else if(ref.k==='drawn') drawn=null; else if(ref.k==='holl') hollows[ref.i].pop();
-      else if(ref.k==='res') meadow[ref.i]=null; }
+      else if(ref.k==='res'){ if(ref.i==='lo') meadow.shift(); else meadow.pop(); } }
     function pushHist(){ history.push({ piles:piles.map(p=>({arr:p.arr.slice(),down:p.down})),
       stock:stock.slice(), drawn, hollows:hollows.map(h=>h.slice()), meadow:meadow.slice(), pairs }); if(history.length>400) history.shift(); }
     function undo(){ if(!history.length) return; const s=history.pop();
@@ -528,7 +532,7 @@ GAMES.push({
       const SIZES=[5,6,7,8,7,6,5];  // after auto-fill, face-down per burrow = size-2 = 3,4,5,6,5,4,3
       for(let p=0;p<PILES;p++){ const n=SIZES[p]; piles.push({arr:d.slice(i,i+n), down:n}); i+=n; } // all face-down
       hollows=Array.from({length:HOLL},()=>[]);
-      meadow=Array.from({length:MEADOW},()=>null);      // empty single-card reserves
+      meadow=[];                                        // empty — one straight, seeded by any card then extended ±1
       stock=[]; drawn=null;                            // every card is dealt — no draw pile
       pairs=0; sel=null; history=[]; over=false;
       settle();                                        // each hollow auto-fills from its burrow → 14 face-up (7 hollows + 7 burrow fronts)
@@ -540,10 +544,11 @@ GAMES.push({
     function anyLegalMove(){
       const acc=[]; piles.forEach(p=>{ if(p.arr.length) acc.push(p.arr[p.arr.length-1]); });
       if(drawn) acc.push(drawn); hollows.forEach(h=>{ if(h.length) acc.push(h[h.length-1]); });
-      meadow.forEach(c=>{ if(c) acc.push(c); });
-      for(let i=0;i<acc.length;i++) for(let j=i+1;j<acc.length;j++) if(match(acc[i],acc[j])) return true;
+      const ends = meadow.length ? (meadow.length===1?[meadow[0]]:[meadow[0],meadow[meadow.length-1]]) : [];
+      const all = acc.concat(ends);
+      for(let i=0;i<all.length;i++) for(let j=i+1;j<all.length;j++) if(match(all[i],all[j])) return true;
       if(!drawn && stock.length && drawRoom()) return true;
-      if(meadow.includes(null) && piles.some(p=>p.arr.length)) return true; // can set a burrow front aside to dig
+      if(acc.some(c=>canPark(c))) return true;     // can extend the meadow straight to dig
       return false;
     }
     function afterMove(){ settle(); if(pairs===TOTAL){ over=true; return finishWin(); } render(); }
@@ -566,17 +571,20 @@ GAMES.push({
       }
       sel={k:'holl',i:hi}; render();
     }
-    function clickReserve(ri){                                // meadow: one card per spot, no stacking — set aside / match
-      if(over) return; const cur=meadow[ri];
+    function clickMeadowEnd(which){                           // which='lo'|'hi' — select / match an end of the straight
+      if(over||!meadow.length) return; const ref={k:'res',i:which}; const cur=refCard(ref);
       if(sel){
-        if(sameRef(sel,{k:'res',i:ri})){ sel=null; render(); return; }
+        if(sameRef(sel,ref)){ sel=null; render(); return; }
         const selCard=refCard(sel);
-        if(cur && match(selCard,cur)){ pushHist(); removeRef(sel); meadow[ri]=null; pairs++; sel=null; toast('Match! ✨'); afterMove(); return; }
-        if(!cur && selCard){ pushHist(); removeRef(sel); meadow[ri]=selCard; sel=null; afterMove(); return; } // park exactly one card
-        if(cur){ sel={k:'res',i:ri}; render(); return; }
-        return;
+        if(cur && match(selCard,cur)){ pushHist(); removeRef(sel); removeRef(ref); pairs++; sel=null; toast('Match! ✨'); afterMove(); return; }
+        sel=ref; render(); return;
       }
-      if(cur){ sel={k:'res',i:ri}; render(); }
+      sel=ref; render();
+    }
+    function clickMeadowDrop(){                               // park the selected card, extending the straight ±1
+      if(over||!sel) return; const selCard=refCard(sel);
+      if(sel.k==='res' || !selCard || !canPark(selCard)) return;
+      pushHist(); removeRef(sel); parkMeadow(selCard); sel=null; afterMove();
     }
     function clickEmptyPile(pi){ if(over||!sel||piles[pi].arr.length) return;
       const card=refCard(sel); if(!card) return; pushHist(); removeRef(sel); piles[pi]={arr:[card],down:0}; sel=null; afterMove(); }
@@ -589,7 +597,7 @@ GAMES.push({
     }
 
     root.innerHTML=`
-      <p class="muted">Match every pair of the <b>same animal</b> (same colour + number). Each <b>hollow auto-fills</b> from the <b>burrow</b> directly beneath it — so clearing a hollow pulls up and <b>uncovers</b> the next critter. Nothing stacks: to dig past a blocker, <b>set it aside in the Meadow</b> (one card per spot). Clear all 22 pairs. Undo anytime.</p>
+      <p class="muted">Match every pair of the <b>same animal</b> (same colour + number). Each <b>hollow auto-fills</b> from the <b>burrow</b> directly beneath it — so clearing a hollow pulls up and <b>uncovers</b> the next critter. Nothing stacks. The <b>Meadow</b> holds one <b>straight</b>: set aside any single card, then extend it one at a time by ±1 in number from either end (any suits). Only the two <b>ends</b> of the straight are in play. Clear all 22 pairs. Undo anytime.</p>
       <div class="felt" style="background:radial-gradient(circle at 50% 6%, #1c4f33, #0c2a1b);width:fit-content;max-width:100%;margin:0 auto">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:20px">
           <div class="row" id="deckrow" style="gap:12px;align-items:flex-start">
@@ -598,8 +606,8 @@ GAMES.push({
           </div>
           <span class="pill" id="prog">Pairs 0/${TOTAL}</span>
         </div>
-        <div class="h2" style="color:#dffbe9;margin-top:8px">🌾 Meadow <span class="muted" style="font-weight:400;font-size:.8em">— set a critter aside (one per spot)</span></div>
-        <div id="meadow" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-bottom:6px"></div>
+        <div class="h2" style="color:#dffbe9;margin-top:8px">🌾 Meadow <span class="muted" style="font-weight:400;font-size:.8em">— one straight; extend ±1 from either end, only the ends play</span></div>
+        <div id="meadow" style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;padding-bottom:6px;min-height:10px"></div>
         <div class="h2" style="color:#dffbe9;margin-top:8px">🕳️ Hollows &amp; 🌲 Burrows</div>
         <div id="board" style="display:flex;gap:8px;align-items:flex-start;justify-content:center;overflow-x:auto;padding-bottom:6px"></div>
       </div>
@@ -630,17 +638,29 @@ GAMES.push({
       if(drawn){ const ce=critEl(drawn, sel&&sel.k==='drawn'); ce.classList.add('playable');
         if(canMatch(drawn)) ce.style.outline='3px solid var(--good)'; ce.onclick=()=>clickCard({k:'drawn'}); drawnEl.appendChild(ce); }
       else drawnEl.appendChild(slotBox('—'));
-      // meadow — single-card reserves (no stacking): set a critter aside to dig, or match against a parked one
+      // meadow — one straight: seed with any card, extend ±1 from either end; only the ends are in play
       meadowEl.innerHTML='';
-      for(let ri=0; ri<MEADOW; ri++){
-        const cur=meadow[ri];
-        if(!cur){ const s=slotBox('set aside');
-          if(selCard){ s.classList.add('playable'); s.style.borderColor='#cfe3a0'; s.onclick=()=>clickReserve(ri); }
-          meadowEl.appendChild(s); }
-        else { const ce=critEl(cur, sel&&sel.k==='res'&&sel.i===ri); ce.classList.add('playable');
-          if(canMatch(cur)) ce.style.outline='3px solid var(--good)';
-          else if(selCard && !(sel.k==='res'&&sel.i===ri)) ce.style.outline='3px solid #cfe3a0';
-          ce.onclick=()=>clickReserve(ri); meadowEl.appendChild(ce); }
+      const canDrop = !!selCard && sel.k!=='res' && canPark(selCard);
+      const dropLeft  = canDrop && meadow.length && rv(selCard)===rv(meadow[0])-1;
+      const dropRight = canDrop && meadow.length && rv(selCard)===rv(meadow[meadow.length-1])+1;
+      const dropSlot = () => { const s=slotBox('＋'); s.classList.add('playable'); s.style.borderColor='#cfe3a0'; s.onclick=clickMeadowDrop; return s; };
+      if(!meadow.length){
+        const s=slotBox('set aside');
+        if(canDrop){ s.classList.add('playable'); s.style.borderColor='#cfe3a0'; s.onclick=clickMeadowDrop; }
+        meadowEl.appendChild(s);
+      } else {
+        if(dropLeft) meadowEl.appendChild(dropSlot());
+        meadow.forEach((card,mi)=>{
+          const isLo=mi===0, isHi=mi===meadow.length-1, isEnd=isLo||isHi, which=isLo?'lo':'hi';
+          const selHere = !!sel && sel.k==='res' && ((sel.i==='lo'&&isLo)||(sel.i==='hi'&&isHi));
+          const ce=critEl(card, isEnd && selHere);
+          if(isEnd){ ce.classList.add('playable');
+            if(canMatch(card)) ce.style.outline='3px solid var(--good)';
+            ce.onclick=()=>clickMeadowEnd(which);
+          } else { ce.style.opacity='.82'; }        // middle cards locked inside the straight
+          meadowEl.appendChild(ce);
+        });
+        if(dropRight) meadowEl.appendChild(dropSlot());
       }
       // aligned columns: each column is a hollow (top) directly above its burrow (bottom)
       boardEl.innerHTML='';
