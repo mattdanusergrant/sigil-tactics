@@ -140,6 +140,20 @@ test('element wheel is a clean pentagram (each controls exactly one)', ()=>{
                  assert(!b(a,a), a+' cannot control itself'); });
 });
 
+test('card back renders + 5 orientation systems', ()=>{
+  const b=cw.gdBack(1); assert(b && typeof b==='object', 'gdBack returned nothing');
+  assert(Array.isArray(cw.GD_ORIENT_USES) && cw.GD_ORIENT_USES.length===5, 'orientation uses count');
+});
+test('Vault Run: first flip never busts; big loot busts on low d20', ()=>{
+  // loot 0 → nothing can bust (d20 ≥ 1 > 0)
+  cw.buildGDDeck().forEach(c=>assert(!cw.vaultFlip(c,0).bust, 'flip busted at loot 0'));
+  // a non-safe low-d20 card busts against a big pile
+  const risky={ bearing:6, d20:5, d6:3 };   // bearing 6 = not in North band
+  assert(cw.vaultFlip(risky,10).bust, 'risky flip should bust at loot 10');
+  const safe={ bearing:12, d20:1, d6:3 };    // North-band = clear skies, never busts
+  assert(!cw.vaultFlip(safe,50).bust, 'safe bearing should never bust');
+});
+
 // ---- games: mount every game without throwing -------------------------
 test('every game has required fields', ()=>{
   assert(Array.isArray(cw.GAMES) && cw.GAMES.length>=4, 'GAMES count');

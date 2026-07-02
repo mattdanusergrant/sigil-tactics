@@ -1558,6 +1558,83 @@ function gdMini(card){
   return d;
 }
 
+// --- Functional card BACK: real rulers on all four edges + an orientation dial ---
+// Poker card = 63.5 × 88.9 mm (2.5 × 3.5 in). Edges: top=mm, right=inches,
+// bottom=cm, left=picas. Rotate the card to bring the scale you need to an edge.
+const GD_ORIENT_USES = [
+  "Rotation (0°/90°/180°/270°) = a 4-state counter or phase — read the corner ①–④ that sits top-left.",
+  "Upright vs Reversed (the ▲UP mark) = two readings of the same card (e.g. a lens question and its inverse).",
+  "The bearing arrow aims: lay a card so its arrow points at the player, pile, or value it targets.",
+  "The 12-point rose is a dial: spin the card to log a 1–12 value (round, score, timer).",
+  "Rotate to select a ruler: bring mm / inch / cm / pica to whichever edge you're measuring against.",
+];
+function gdBack(scale){
+  const W=Math.round(196*(scale||1)), H=Math.round(274*(scale||1)), P=Math.round(9*(scale||1));
+  const gold='#c9b26b', ink='#9fb0e0';
+  const wrap=el('div'); wrap.style.cssText=`position:relative;width:${W}px;height:${H}px;border-radius:12px;
+    background:radial-gradient(circle at 50% 43%, #22326e, #0c1230);border:2px solid ${gold};box-shadow:0 8px 26px #0009;overflow:hidden;flex:0 0 auto`;
+  let t='';
+  const tick=(css,len,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.7'}"></div>`;
+  const lab=(css,txt)=>`<div style="position:absolute;${css};font-size:7px;color:${gold};font-weight:700">${txt}</div>`;
+  // TOP — millimetres 0..88
+  for(let mm=0;mm<=88;mm++){ const x=P+mm*(W-2*P)/88, maj=mm%10===0, med=mm%5===0;
+    t+=tick(`top:0;left:${x}px;width:1px;height:${maj?12:med?8:5}px`,0,maj);
+    if(maj) t+=lab(`top:13px;left:${x-3}px`,mm); }
+  t+=lab(`top:23px;left:${P}px;letter-spacing:.12em`,'MM ▸');
+  // RIGHT — inches 0..3.5 (quarter subticks)
+  for(let q=0;q<=14;q++){ const y=P+q*(H-2*P)/14, maj=q%4===0;
+    t+=tick(`right:0;top:${y}px;height:1px;width:${maj?12:6}px`,0,maj);
+    if(maj) t+=lab(`right:14px;top:${y-3}px`,q/4); }
+  t+=lab(`right:${P}px;bottom:${P}px;letter-spacing:.12em;transform:rotate(90deg);transform-origin:right bottom`,'IN ▸');
+  // BOTTOM — centimetres 0..8 (half-cm subticks)
+  for(let h=0;h<=16;h++){ const x=P+h*(W-2*P)/16, maj=h%2===0;
+    t+=tick(`bottom:0;left:${x}px;width:1px;height:${maj?12:7}px`,0,maj);
+    if(maj) t+=lab(`bottom:13px;left:${x-2}px`,h/2); }
+  t+=lab(`bottom:23px;left:${P}px;letter-spacing:.12em`,'CM ▸');
+  // LEFT — picas 0..21 (typographer's scale; 6 pica = 1 inch)
+  for(let pc=0;pc<=21;pc++){ const y=P+pc*(H-2*P)/21, maj=pc%6===0;
+    t+=tick(`left:0;top:${y}px;height:1px;width:${maj?12:6}px`,0,maj);
+    if(maj) t+=lab(`left:14px;top:${y-3}px`,pc); }
+  t+=lab(`left:${P}px;top:${P}px;letter-spacing:.12em`,'PICA');
+  // corner d4 selectors ①②③④ (clockwise from top-left)
+  const cn=['①','②','③','④'], pos=[`top:20px;left:20px`,`top:20px;right:20px`,`bottom:20px;right:20px`,`bottom:20px;left:20px`];
+  cn.forEach((c,i)=>t+=`<div style="position:absolute;${pos[i]};color:${gold};font-size:14px">${c}</div>`);
+  // 12-point compass rose (SVG) + N arrow, centred
+  const cx=W/2, cy=H*0.44, R=Math.round(46*(scale||1)); let rose='';
+  for(let k=0;k<12;k++){ const ang=k*30*Math.PI/180, x1=cx+Math.sin(ang)*(R-6), y1=cy-Math.cos(ang)*(R-6), x2=cx+Math.sin(ang)*R, y2=cy-Math.cos(ang)*R;
+    rose+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${gold}" stroke-width="${k%3===0?2:1}"/>`; }
+  const svg=`<svg width="${W}" height="${H}" style="position:absolute;inset:0" viewBox="0 0 ${W} ${H}">
+     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-opacity=".5"/>
+     ${rose}
+     <polygon points="${cx},${cy-R-2} ${cx-6},${cy-R+12} ${cx+6},${cy-R+12}" fill="${gold}"/>
+     <circle cx="${cx}" cy="${cy}" r="3" fill="${gold}"/></svg>`;
+  const center=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+     <div style="position:absolute;top:${Math.round(H*0.14)}px;font-size:${Math.round(9*(scale||1))}px;letter-spacing:.26em;color:${gold};font-weight:800">GAME·DESIGN·DECK</div>
+     <div style="position:absolute;top:${Math.round(H*0.19)}px;font-size:8px;color:${ink}">▲ UP</div>
+     <div style="position:absolute;bottom:${Math.round(H*0.2)}px;font-size:7px;color:${ink};letter-spacing:.08em">rotate to track · 12 bearings</div></div>`;
+  wrap.innerHTML = svg + t + center;
+  return wrap;
+}
+
+// --- Vault Run (flagship B) core: a flip busts if it's not "clear skies" and its d20 ≤ your loot ---
+const VAULT_SAFE = [10,11,12,1,2];                    // North-band bearings = a safe flip (no bust)
+function vaultFlip(card, loot){
+  const safe = VAULT_SAFE.includes(card.bearing);
+  return { safe, bust: !safe && card.d20 <= loot, gain: card.d6 };
+}
+function vaultAITurn(deck, myScore, oppScore){
+  let loot=0; const flips=[];
+  const behind = oppScore - myScore;
+  let target = behind>10 ? 16 : behind < -6 ? 8 : 11;  // push when behind, coast when ahead
+  while(true){
+    if(!deck.length) deck.push(...shuffle(buildGDDeck()));
+    const c=deck.pop(), r=vaultFlip(c,loot); flips.push({c,r});
+    if(r.bust) return { gained:0, flips, busted:true };
+    loot+=r.gain;
+    if(loot>=target || myScore+loot>=50) return { gained:loot, flips, busted:false };
+  }
+}
+
 /* ---- Reference game: browse / draw / print the 60-card deck ---- */
 GAMES.push({
   id:'gddeck', title:'Game Design Deck', players:'reference', tag:'60-card multi-tool · printable',
@@ -1581,6 +1658,7 @@ GAMES.push({
         <div class="row" style="margin:8px 0">
           <button class="btn" id="gddraw">🎴 Draw a card</button>
           <button class="btn alt" id="gdall">Browse all 60</button>
+          <button class="btn alt" id="gdbackbtn">🂠 Card back</button>
           <button class="btn alt" id="gdprint">🖨️ Print reference</button>
         </div>
         <div class="row" style="gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap">
@@ -1599,8 +1677,18 @@ GAMES.push({
         back.onclick=showAll; w.appendChild(back); w.appendChild(b); out.appendChild(w); };
         g.appendChild(m); });
       out.appendChild(g); };
+    const showBack=()=>{ out.innerHTML='';
+      const w=el('div','center'); w.appendChild(gdBack(1));
+      w.appendChild(el('div','muted','Prints true at 63.5 × 88.9 mm (2.5 × 3.5 in) — print at 100% / actual size. On-screen ticks are representative.'));
+      const leg=el('div'); leg.style.cssText='max-width:520px;margin:12px auto 0;text-align:left';
+      leg.innerHTML='<div class="h2" style="color:#cfd6f0">Orientation tracks information — five ways</div>'+
+        '<ol style="font-size:12px;color:var(--muted);line-height:1.5;padding-left:18px">'+
+        GD_ORIENT_USES.map(u=>`<li>${u}</li>`).join('')+'</ol>'+
+        '<div class="muted" style="font-size:11px">Rulers — top: millimetres · right: inches · bottom: centimetres · left: picas (typographer\'s scale).</div>';
+      w.appendChild(leg); out.appendChild(w); };
     root.querySelector('#gddraw').onclick=showDraw;
     root.querySelector('#gdall').onclick=showAll;
+    root.querySelector('#gdbackbtn').onclick=showBack;
     root.querySelector('#gdprint').onclick=()=>{ showAll(); if(window.print) setTimeout(()=>window.print(),60); };
     showDraw();
   }
@@ -1688,11 +1776,72 @@ GAMES.push({
   }
 });
 
+/* ---- Flagship B: VAULT RUN (you vs AI) — dice + bearing press-your-luck ----
+   Flip cards to add their d6 to your loot. A flip BUSTS (loot lost) only when
+   it's not "clear skies" (bearing 10–2) AND its d20 ≤ your current loot — so
+   the bigger your pile, the more each flip risks. Bank to keep it. First to 50. */
+GAMES.push({
+  id:'vaultrun', title:'Vault Run', players:'1 player vs AI', tag:'flagship · dice + bearing',
+  chips:[{k:'custom',t:'GD deck'},{k:'custom',t:'press-your-luck'}],
+  blurb:'The deck\'s dice-and-bearing showcase. Flip cards to pile up loot (each adds its d6); a flip only busts when the bearing isn\'t "clear skies" and its d20 has dropped to or below your loot — so risk climbs with the pile. Bank before you bust. First to 50 wins. A North-band bearing is always a safe flip.',
+  mount(root){
+    let deck, myScore, aiScore, loot, turnFlips, phase, aiReport, over;
+    function reshuffle(){ if(!deck.length) deck.push(...shuffle(buildGDDeck())); }
+    function newGame(){ deck=shuffle(buildGDDeck()); myScore=0; aiScore=0; loot=0; turnFlips=[]; aiReport=null; phase='you'; over=false; render(); }
+    function flip(){
+      if(over||phase!=='you') return; reshuffle();
+      const c=deck.pop(), r=vaultFlip(c,loot); turnFlips.push({c,r});
+      if(r.bust){ loot=0; toast('BUST! 💥'); endYou(true); }
+      else { loot+=r.gain; if(myScore+loot>=50){ /* let them bank to win */ } render(); }
+    }
+    function bank(){
+      if(over||phase!=='you'||!turnFlips.length) return;
+      myScore+=loot; toast('Banked +'+loot);
+      endYou(false);
+    }
+    // one full round = your turn, then the AI's reply — the game ends only at a
+    // round boundary (equal turns), and the higher score ≥50 wins (a tie plays on)
+    function endYou(busted){ loot=0; turnFlips=[]; phase='ai'; render();
+      const rep=vaultAITurn(deck, aiScore, myScore); aiScore+=rep.gained; aiReport=rep;
+      if((myScore>=50||aiScore>=50) && myScore!==aiScore) over=true;
+      phase='you'; render(); }
+    function render(){
+      const canReach = !over && phase==='you' && (myScore+loot>=50);
+      root.innerHTML=`
+        <p class="muted">Flip to pile up loot (each adds its <b>d6</b>). A flip <b>busts</b> only if its bearing isn't clear-skies (North band ${VAULT_SAFE.join('/')}) <b>and</b> its <b>d20 ≤ your loot</b> — so danger grows with the pile. <b>Bank</b> to keep it. First to <b>50</b>.</p>
+        <div class="felt" style="max-width:540px;margin:0 auto">
+          <div class="row" style="justify-content:space-between">
+            <span class="pill">🤖 AI &nbsp;${aiScore}/50</span>
+            <span class="muted">${deck.length} in deck</span>
+            <span class="pill">🧑 You &nbsp;${myScore}/50</span>
+          </div>
+          <div class="center" style="margin:12px 0">
+            <div class="muted">this run</div>
+            <div class="big" style="color:var(--gold)">${loot} loot</div>
+            <div id="vrpile" class="row" style="justify-content:center;min-height:100px;margin-top:8px"></div>
+          </div>
+          ${aiReport?`<div class="center muted" style="font-size:12px">AI ${aiReport.busted?'busted 💥 (+0)':'banked +'+aiReport.gained} over ${aiReport.flips.length} flip${aiReport.flips.length!==1?'s':''}</div>`:''}
+        </div>
+        <div class="row" style="margin-top:12px;justify-content:center">
+          ${over?'':`<button class="btn" id="vrflip">🎴 Flip</button>
+          <button class="btn good" id="vrbank" ${turnFlips.length?'':'disabled'}>${canReach?'🏦 Bank +'+loot+' (AI replies)':'🏦 Bank +'+loot}</button>`}
+          <button class="btn alt" id="vrnew">New game</button>
+          ${over?`<span class="big" style="color:var(--good)">${myScore>aiScore?'You crack the vault! 🏆':'The AI wins.'}</span>`:''}
+        </div>`;
+      const pile=root.querySelector('#vrpile');
+      turnFlips.forEach(f=>{ const m=gdMini(f.c); if(f.r.safe) m.style.outline='2px solid var(--good)'; if(f.r.bust) m.style.outline='3px solid var(--bad)'; pile.appendChild(m); });
+      if(!over){ root.querySelector('#vrflip').onclick=flip; root.querySelector('#vrbank').onclick=bank; }
+      root.querySelector('#vrnew').onclick=newGame;
+    }
+    newGame();
+  }
+});
+
 /* ============================================================ */
 goHome();
 
 /* Dev hatch for headless smoke tests. */
-window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, egResolve, egAiPick };
+window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, egResolve, egAiPick, gdBack, vaultFlip, vaultAITurn, GD_ORIENT_USES };
 </script>
 </body>
 </html>
