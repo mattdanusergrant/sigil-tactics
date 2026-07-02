@@ -112,6 +112,34 @@ test('fae duel cycle resolves correctly', ()=>{
   assert(fb(Q('S'),K('S'))<0 && fb(W(),Q('S'))<0 && fb(K('S'),W())<0, 'cycle antisymmetry');
 });
 
+// ---- Game Design Deck: 60 cards, even partitions, 60 unique Mau rules ----
+test('GD deck = 60 cards with unique ids', ()=>{
+  const d=cw.buildGDDeck();
+  assert(d.length===60, 'len '+d.length);
+  assert(new Set(d.map(c=>c.id)).size===60, 'ids not unique');
+});
+test('GD deck systems partition evenly', ()=>{
+  const d=cw.buildGDDeck(); const cnt=(k,v)=>d.filter(c=>c[k]===v).length;
+  for(let v=1;v<=6;v++) assert(cnt('d6',v)===10, 'd6 '+v+' ×'+cnt('d6',v));
+  for(let v=1;v<=20;v++) assert(cnt('d20',v)===3, 'd20 '+v+' ×'+cnt('d20',v));
+  for(let v=0;v<=9;v++) assert(cnt('d10',v)===6, 'd10 '+v+' ×'+cnt('d10',v));
+  for(let v=1;v<=12;v++) assert(cnt('bearing',v)===5, 'bearing '+v+' ×'+cnt('bearing',v));
+  cw.GD_ELEMENTS.forEach(e=>assert(cnt('element',e.id)===12, 'element '+e.id+' ×'+cnt('element',e.id)));
+});
+test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
+  const d=cw.buildGDDeck();
+  assert(cw.GD_MAU.length===60 && new Set(cw.GD_MAU).size===60, 'mau not 60-unique');
+  assert(d.every(c=>c.mau), 'a card is missing its Mau rule');
+  assert(d.filter(c=>c.lens).length===40, 'lens count '+d.filter(c=>c.lens).length);
+  assert(d.filter(c=>c.hero).length===20, 'hero count '+d.filter(c=>c.hero).length);
+});
+test('element wheel is a clean pentagram (each controls exactly one)', ()=>{
+  const b=cw.gdBeats, E=cw.GD_ELEMENTS.map(e=>e.id);
+  E.forEach(a=>{ assert(E.filter(x=>b(a,x)).length===1, a+' should control exactly 1');
+                 assert(E.filter(x=>b(x,a)).length===1, a+' should be controlled by exactly 1');
+                 assert(!b(a,a), a+' cannot control itself'); });
+});
+
 // ---- games: mount every game without throwing -------------------------
 test('every game has required fields', ()=>{
   assert(Array.isArray(cw.GAMES) && cw.GAMES.length>=4, 'GAMES count');

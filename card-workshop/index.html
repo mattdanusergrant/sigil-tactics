@@ -1332,11 +1332,367 @@ GAMES.push({
   }
 });
 
+/* ============================================================
+   GAME DESIGN DECK — a 60-card multi-tool + its flagship micro-game
+   60 = 52 standard + 4 suited jokers + 4 aces-low "1"s. Every card also
+   carries: d6, d20, d10, a Wu-Xing element, a 12-point bearing, a Mau rule,
+   and (pips) a design lens or (courts/jokers/ones) a shipped-title credential.
+   60 is the most-divisible small number, so every system partitions evenly.
+   ============================================================ */
+// --- Wu Xing element wheel: each element CONTROLS exactly one other (a clean pentagram) ---
+const GD_ELEMENTS = [
+  { id:'wood',  name:'Wood',  ic:'🌱', color:'#4caf50' },
+  { id:'fire',  name:'Fire',  ic:'🔥', color:'#ef5350' },
+  { id:'earth', name:'Earth', ic:'⛰️', color:'#c9a24b' },
+  { id:'metal', name:'Metal', ic:'⚙️', color:'#90a4ae' },
+  { id:'water', name:'Water', ic:'💧', color:'#42a5f5' },
+];
+const GD_ELEM = Object.fromEntries(GD_ELEMENTS.map(e=>[e.id,e]));
+const GD_CONTROLS = { wood:'earth', earth:'water', water:'fire', fire:'metal', metal:'wood' };
+const gdBeats = (a,b) => GD_CONTROLS[a]===b;   // element a controls (beats) element b
+
+// --- 60 unique Mau rules (idea seeds / a randomiser to assemble a ruleset) ---
+const GD_MAU = [
+  "Play a 2 to attack — the next player draws 2 (they may stack their own 2 to pass it on).",
+  "A black 2 attacks for 5 instead of 2; a red 2 reflects an attack back the way it came.",
+  "Play a 3 and whoever holds the most cards draws 1.",
+  "Play a 5 to gift one card from your hand to any opponent.",
+  "Play a 6 to choose any one player to skip.",
+  "Play a 7 and immediately take another turn.",
+  "Play an 8 to skip the next player.",
+  "Play a 9 to reverse the direction of play.",
+  "Play a 10 and every opponent discards one card face-down, if able.",
+  "Play a Jack as a wild — name the suit that must follow.",
+  "Play a Queen and every other player draws 1.",
+  "Play a King and the next player is skipped and draws 1.",
+  "Play an Ace to reverse direction and take another turn.",
+  "Play a suited Joker as a wild — but the new suit must match the Joker's own suit.",
+  "Play a '1' (ace-low): it counts below the 2 and cannot be topped by an Ace.",
+  "On your second-to-last card, announce 'Mau.' Forget and draw 2.",
+  "On your final card, announce 'Mau-Mau.' Forget and draw 2.",
+  "Never say 'thank you.' If you do, draw 1.",
+  "Say each card's name aloud as you play it; silence costs you 1 draw.",
+  "No idle talk — only legal calls and points of order. Chatter draws 1.",
+  "Salute and say 'Sir/Ma'am' whenever you play a 4.",
+  "Say 'Bramblewake' when you play any Joker.",
+  "Play a Heart and blow a kiss, or draw 1.",
+  "Play a Spade and knock the table once, or draw 1.",
+  "Play a Diamond and say a word that rhymes with the last one spoken.",
+  "Play a Club and the next player must follow with a Club or draw until they can.",
+  "The first card of each suit played this round scores a bonus point.",
+  "Suit-lock: while this card is on top, only same-suit cards may be played.",
+  "Elemental edge: if your card's element beats the top card's, draw one fewer on your next penalty.",
+  "Fire on top: the next player must play instantly — any hesitation draws 1.",
+  "Water on top: the pile flows — the next card may be any suit.",
+  "Metal on top: silence — no one may speak until the next card is played.",
+  "Wood on top: growth — draw 1 before you play.",
+  "Earth on top: stability — skip and reverse effects are suspended for one turn.",
+  "If this card's d6 shows 6, take another turn.",
+  "If this card's d20 shows 20 (a nat 20), every opponent draws 1.",
+  "If this card's d20 shows 1 (a nat 1), you draw 1.",
+  "Play two cards at once if their d6 values match.",
+  "Match the previous card's d6 value to skip the next player.",
+  "If this card's d10 shows 0, discard a second card face-down.",
+  "Point of Order: anyone may call it to pause and debate rules; no cards may be touched.",
+  "House rule: the first player to empty their hand invents one new rule for the next round.",
+  "Touching the deck out of turn draws 1.",
+  "Playing out of turn draws 2 and the card returns to your hand.",
+  "An illegal play is returned to hand with a 1-card penalty.",
+  "Announcing another player's hand size draws 1.",
+  "Last round's winner is exempt from speaking penalties this round.",
+  "Dealer's privilege: the rules need not be explained — new players learn by penalty.",
+  "Two same-colour Jokers played back-to-back end the round immediately.",
+  "Going out on a Joker doubles every opponent's penalty score.",
+  "Going out on a '1' is an instant, humble victory.",
+  "Play passes toward the seat in this card's compass bearing for one turn.",
+  "A card whose bearing points at the dealer makes the dealer draw 1.",
+  "A bearing that points back at you lets you play again.",
+  "Score by penalty points on remaining cards — lowest total wins the match.",
+  "Hold three of a kind at round's end to subtract 5 penalty points.",
+  "Take zero penalties all round to score 0 regardless of your hand ('clean hands').",
+  "Play a run of three ascending same-suit cards as a single turn.",
+  "Declare 'last card' before your final play, or draw 2 at round's end.",
+  "Wild reset: after any Joker, the next player chooses the new direction of play.",
+];
+
+// --- 40 design lenses (one per pip card) ---
+const GD_LENSES = [
+  "Where is the meaningful choice on this turn?",
+  "What is the core feedback loop, and how fast does it close?",
+  "What does the player feel in the first 30 seconds?",
+  "What's the smallest version of this that's still fun?",
+  "What is the player optimising — and is it what you intended?",
+  "Where does tension peak, and how is it released?",
+  "What can a new player safely ignore at first?",
+  "What's the risk, and what's the reward for taking it?",
+  "How does the game teach without a tutorial?",
+  "Which single decision would you remove to make this cleaner?",
+  "Where does luck end and skill begin?",
+  "What's the second-order strategy once players master the first?",
+  "What moment do you want players to screenshot and share?",
+  "How does the game end, and does the ending feel earned?",
+  "What does losing teach you for next time?",
+  "Where is the game grindy, and can that be cut?",
+  "What surprises the player on turn three?",
+  "Which rule confuses most — can it be intuited instead of stated?",
+  "What fantasy is the player living out?",
+  "How does the game reward mastery visibly?",
+  "What's the comeback path for a losing player?",
+  "Where can two players' plans collide?",
+  "What's the cost of the dominant strategy?",
+  "How little text can the rules use?",
+  "What's juicy here — what needs more feedback, sound, or motion?",
+  "What would a five-year-old do, and would it work?",
+  "What would a min-maxer break first?",
+  "Which component does the most work — how do you protect it?",
+  "Where is downtime, and can it become anticipation?",
+  "What story does the scoreboard tell?",
+  "How does difficulty scale with the player, not the clock?",
+  "What's the one number you'd tune first in playtest?",
+  "Where does theme reinforce the mechanics — or fight them?",
+  "What's the reason to play again immediately?",
+  "How do you telegraph danger before it lands?",
+  "What choice looks good but is a trap — and is that fair?",
+  "Where could a house rule improve on yours?",
+  "What table talk does this design invite?",
+  "How does the first turn differ from the last?",
+  "If you cut half the content, which half stays?",
+];
+
+// --- 20 shipped-title credentials (courts + jokers + ones), each QR-linked ---
+const GD_HEROES = [
+  { t:'Airwolf', slug:'airwolf' }, { t:'Apple Tree Lane', slug:'apple-tree-lane' },
+  { t:'Baduk Blitz', slug:'baduk-blitz' }, { t:'Berm Burner', slug:'berm-burner' },
+  { t:'Bloom Again', slug:'bloom-again' }, { t:'Card Game Workshop', slug:'card-workshop' },
+  { t:'Eat, Monkey, Eat', slug:'eat-monkey-eat' }, { t:'Grand Theft Apples', slug:'grand-theft-apples' },
+  { t:'Groundwork', slug:'groundwork' }, { t:'Honk Beach', slug:'honk-beach' },
+  { t:'Keep Ripping Packs', slug:'keeprippingpacks' }, { t:'Matgo', slug:'matgo' },
+  { t:'Mosslings', slug:'mosslings' }, { t:'Prism Pond', slug:'prism-pond' },
+  { t:'Rolls Per Groove', slug:'rhythm-rpg' }, { t:'Sigil Tactics', slug:'sigil-tactics' },
+  { t:'Split System', slug:'split-system' }, { t:'Switchback TD', slug:'switchback-td' },
+  { t:'Word Pounce', slug:'word-pounce' },
+  { t:'Ronin Survivor', slug:'ronin-survivor', url:'mattdanusergrant.github.io/ronin-survivor/' },
+];
+
+// --- deterministic generator: balanced (even counts) + decorrelated (distinct seeds) ---
+function gdBalanced(vals, total){ const out=[]; for(let i=0;i<total;i++) out.push(vals[i%vals.length]); return out; }
+function gdRng(seed){ return ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
+function gdShuffleSeed(a, rnd){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let GD_DECK_CACHE=null;
+function buildGDDeck(){
+  if(GD_DECK_CACHE) return GD_DECK_CACHE;
+  const ids=[];
+  for(const s of SUITS) for(const r of RANKS) ids.push({ kind:'std', r:r.id, t:r.t, s:s.id, sym:s.sym, color:s.color });
+  for(const s of SUITS) ids.push({ kind:'joker', r:'JK', t:'★', s:s.id, sym:s.sym, color:s.color });
+  for(const s of SUITS) ids.push({ kind:'one',   r:'1',  t:'1', s:s.id, sym:s.sym, color:s.color });
+  const N=ids.length;                                   // 60
+  const seq20=[...Array(20)].map((_,i)=>i+1), seq10=[...Array(10)].map((_,i)=>i), seq12=[...Array(12)].map((_,i)=>i+1);
+  const d6  = gdShuffleSeed(gdBalanced([1,2,3,4,5,6], N), gdRng(1061));   // each value ×10
+  const d20 = gdShuffleSeed(gdBalanced(seq20, N), gdRng(2062));            // each ×3
+  const d10 = gdShuffleSeed(gdBalanced(seq10, N), gdRng(3063));            // each ×6
+  const elem= gdShuffleSeed(gdBalanced(GD_ELEMENTS.map(e=>e.id), N), gdRng(4064)); // each ×12
+  const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // each ×5
+  const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
+  let li=0, hi=0;
+  GD_DECK_CACHE = ids.map((c,i)=>{
+    const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
+    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], bearing:bear[i], mau:GD_MAU[i] };
+    if(isPip(c)) card.lens = GD_LENSES[li++]; else card.hero = GD_HEROES[hi++];
+    return card;
+  });
+  return GD_DECK_CACHE;
+}
+
+// --- GD card renderers ---
+function gdHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function gdQR(slug){
+  let h=gdHash(slug); const n=9; let cells='';
+  for(let i=0;i<n*n;i++){ h=(h*1103515245+12345)>>>0; const on=(h>>7)&1; cells+=`<div style="width:4px;height:4px;background:${on?'#111':'#fff'}"></div>`; }
+  return `<div title="QR placeholder — real code at print" style="display:grid;grid-template-columns:repeat(${n},4px);padding:3px;background:#fff;border:1px solid #bbb;border-radius:3px">${cells}</div>`;
+}
+function gdArrow(b){ return `<span style="display:inline-block;transform:rotate(${(b%12)*30}deg)">↑</span>`; }
+function gdPip(label,val,arrow){
+  return `<div style="text-align:center;background:#f0eee4;border:1px solid #ddd6c2;border-radius:7px;padding:3px 5px;min-width:32px">
+     <div style="font-size:14px;font-weight:900;line-height:1;color:#222">${arrow?gdArrow(val):val}</div>
+     <div style="font-size:7px;font-weight:800;color:#998">${label}</div></div>`;
+}
+function gdHeroBlock(h){
+  const url = h.url || ('mattdanusergrant.github.io/mustdesigngames/'+h.slug+'/');
+  return `<div style="margin-top:6px;border-top:1px dashed #ccc;padding-top:6px;display:flex;gap:8px;align-items:center">
+     ${gdQR(h.slug)}
+     <div><div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">SHIPPED · PLAYABLE</div>
+       <div style="font-size:12px;font-weight:900;color:#222">${h.t}</div>
+       <div style="font-size:7.5px;color:#2a80c0;word-break:break-all">${url}</div></div></div>`;
+}
+function gdBig(card){
+  const e=GD_ELEM[card.element], col=card.color==='red'?'#c0392b':'#222';
+  const kind = card.kind==='joker' ? 'SUITED JOKER · wild' : card.kind==='one' ? 'ACE-LOW · rank 1' : '';
+  const w=el('div'); w.style.cssText='width:230px;background:#fbfaf5;border-radius:12px;padding:12px;box-shadow:0 6px 22px #0008;border:1px solid #d8d4c4';
+  w.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div style="font-weight:900;font-size:24px;color:${col};line-height:1">${card.t}<span style="font-size:17px"> ${card.sym||''}</span></div>
+      <div style="text-align:right"><div style="font-size:22px">${e.ic}</div><div style="font-size:8px;font-weight:800;color:${e.color}">${e.name.toUpperCase()}</div></div>
+    </div>
+    ${kind?`<div style="font-size:8.5px;font-weight:800;color:#8a6d1f;letter-spacing:.08em;margin-top:1px">${kind}</div>`:''}
+    <div style="display:flex;gap:5px;justify-content:center;margin:9px 0 7px">
+      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}
+    </div>
+    <div style="border-top:1px dashed #ccc;padding-top:6px">
+      <div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">MAU RULE</div>
+      <div style="font-size:11px;line-height:1.3;font-weight:600;color:#222">${card.mau}</div>
+    </div>
+    ${card.lens?`<div style="margin-top:6px"><div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">DESIGN LENS</div>
+      <div style="font-size:10.5px;line-height:1.3;font-style:italic;color:#444">${card.lens}</div></div>`:''}
+    ${card.hero?gdHeroBlock(card.hero):''}`;
+  return w;
+}
+function gdMini(card){
+  const e=GD_ELEM[card.element], col=card.color==='red'?'#c0392b':'#222';
+  const d=el('div'); d.style.cssText='width:70px;height:98px;background:#fbfaf5;border-radius:7px;position:relative;box-shadow:0 2px 5px #0006;flex:0 0 auto;cursor:pointer;overflow:hidden;border:1px solid #ded9c8';
+  d.innerHTML=`
+    <div style="position:absolute;top:3px;left:5px;font-weight:900;font-size:13px;color:${col};line-height:1">${card.t}<div style="font-size:11px">${card.sym||''}</div></div>
+    <div style="position:absolute;top:3px;right:4px;font-size:13px">${e.ic}</div>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:${e.color}">${e.ic}</div>
+    <div style="position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:4px;font-size:7.5px;font-weight:800;color:#555">
+      <span>⚅${card.d6}</span><span>◱${card.d20}</span><span>${gdArrow(card.bearing)}</span></div>`;
+  return d;
+}
+
+/* ---- Reference game: browse / draw / print the 60-card deck ---- */
+GAMES.push({
+  id:'gddeck', title:'Game Design Deck', players:'reference', tag:'60-card multi-tool · printable',
+  chips:[{k:'custom',t:'60 cards'},{k:'custom',t:'dice+elements'}],
+  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, a Wu-Xing element, a 12-point bearing, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
+  mount(root){
+    const deck=buildGDDeck();
+    // even-partition proof (computed, not asserted in prose)
+    const cnt=(key,val)=>deck.filter(c=>c[key]===val).length;
+    const ok = deck.length===60
+      && [1,2,3,4,5,6].every(v=>cnt('d6',v)===10)
+      && GD_ELEMENTS.every(e=>cnt('element',e.id)===12)
+      && [1,2,3,4,5,6,7,8,9,10,11,12].every(v=>cnt('bearing',v)===5)
+      && new Set(deck.map(c=>c.mau)).size===60;
+    if(!document.getElementById('gd-print-style')){ const st=el('style'); st.id='gd-print-style';
+      st.textContent='@media print{header,.back{display:none!important}#app{max-width:none!important}.gd-noprint{display:none!important}body{background:#fff!important}#view{padding:0!important}}';
+      document.head.appendChild(st); }
+    root.innerHTML=`
+      <div class="gd-noprint">
+        <p class="muted">60 cards = 52 standard + 4 suited jokers + 4 aces-low "1"s. 60 is the most-divisible small number, so every system partitions evenly — the deck is a universal randomiser <b>and</b> a portfolio. ${ok?'<span style="color:var(--good)">balanced ✓</span>':'<span style="color:var(--bad)">imbalance!</span>'}</p>
+        <div class="row" style="margin:8px 0">
+          <button class="btn" id="gddraw">🎴 Draw a card</button>
+          <button class="btn alt" id="gdall">Browse all 60</button>
+          <button class="btn alt" id="gdprint">🖨️ Print reference</button>
+        </div>
+        <div class="row" style="gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap">
+          ${GD_ELEMENTS.map((e,i)=>`<span>${e.ic} ${e.name} → ${GD_ELEM[GD_CONTROLS[e.id]].ic} ${GD_ELEM[GD_CONTROLS[e.id]].name}</span>`).join('<span style="opacity:.4">·</span>')}
+          <span style="opacity:.7">(each element controls the next)</span>
+        </div>
+      </div>
+      <div id="gdout" style="margin-top:12px"></div>`;
+    const out=root.querySelector('#gdout');
+    const showDraw=()=>{ const c=deck[Math.floor(Math.random()*deck.length)];
+      out.innerHTML=''; const wrap=el('div','center'); wrap.appendChild(gdBig(c)); out.appendChild(wrap); };
+    const showAll=()=>{ out.innerHTML='';
+      const g=el('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:7px;justify-content:center';
+      deck.forEach(c=>{ const m=gdMini(c); m.onclick=()=>{ out.innerHTML=''; const w=el('div','center'); const b=gdBig(c);
+        const back=el('button','btn alt sm gd-noprint','‹ back to all'); back.style.marginBottom='8px';
+        back.onclick=showAll; w.appendChild(back); w.appendChild(b); out.appendChild(w); };
+        g.appendChild(m); });
+      out.appendChild(g); };
+    root.querySelector('#gddraw').onclick=showDraw;
+    root.querySelector('#gdall').onclick=showAll;
+    root.querySelector('#gdprint').onclick=()=>{ showAll(); if(window.print) setTimeout(()=>window.print(),60); };
+    showDraw();
+  }
+});
+
+// Elemental Gambit resolution + AI (module scope so smoke tests can exercise them)
+function egResolve(y,a){
+  const ye=y.element, ae=a.element, YN=GD_ELEM[ye].name, AN=GD_ELEM[ae].name;
+  if(gdBeats(ye,ae)) return { win:'you', dmg:y.d6, note:`Your ${YN} controls ${AN} — ${y.d6} damage` };
+  if(gdBeats(ae,ye)) return { win:'ai',  dmg:a.d6, note:`Foe's ${AN} controls ${YN} — ${a.d6} damage` };
+  if(y.d6===a.d6)    return { win:null,  dmg:0,    note:`Neutral clash — equal d6 (${y.d6}), no damage` };
+  if(y.d6>a.d6)      return { win:'you', dmg:y.d6-a.d6, note:`Neutral — d6 ${y.d6} vs ${a.d6}, ${y.d6-a.d6} damage` };
+  return { win:'ai', dmg:a.d6-y.d6, note:`Neutral — foe's d6 ${a.d6} vs ${y.d6}, ${a.d6-y.d6} damage` };
+}
+function egAiPick(hand){
+  let best=hand[0], bv=-1e9;
+  for(const c of hand){ let s=0;
+    for(const e of GD_ELEMENTS){ const oe=e.id;
+      if(gdBeats(c.element,oe)) s+=c.d6; else if(gdBeats(oe,c.element)) s-=3.5; else s+=(c.d6-3.5); }
+    s=s/5 + Math.random()*0.6;
+    if(s>bv){ bv=s; best=c; } }
+  return best;
+}
+
+/* ---- Flagship micro-game: ELEMENTAL GAMBIT (you vs AI) ----
+   Play a card; the Wu-Xing wheel + d6 resolve it. Controlling element = full d6
+   damage; a neutral/mirror match-up is decided by the d6 difference. First to 0. */
+GAMES.push({
+  id:'elemental', title:'Elemental Gambit', players:'1 player vs AI', tag:'flagship · elements + dice',
+  chips:[{k:'custom',t:'GD deck'},{k:'custom',t:'type wheel'}],
+  blurb:'The Game Design Deck\'s showcase duel. Each turn you and the AI reveal a card; if your element controls theirs you deal its d6, otherwise a neutral clash is settled by the d6 gap. Twenty life each — drop the AI to zero. Shows the element wheel and dice systems in one tight loop.',
+  mount(root){
+    let deck, you, ai, over, last, timer=null;
+    function draw(who){ if(deck.length && who.hand.length<5) who.hand.push(deck.pop()); }
+    function newGame(){
+      if(timer){ clearTimeout(timer); timer=null; }
+      deck=shuffle(buildGDDeck()); you={hand:[],life:20}; ai={hand:[],life:20}; over=false; last=null;
+      for(let i=0;i<5;i++){ draw(you); draw(ai); } render();
+    }
+    function play(idx){
+      if(over) return; const yc=you.hand.splice(idx,1)[0]; if(!yc) return;
+      const ac=egAiPick(ai.hand); ai.hand.splice(ai.hand.indexOf(ac),1);
+      const res=egResolve(yc,ac);
+      if(res.win==='you') ai.life-=res.dmg; else if(res.win==='ai') you.life-=res.dmg;
+      last={ yc, ac, res };
+      draw(you); draw(ai);
+      if(you.life<=0||ai.life<=0){ over=true; }
+      else if(!deck.length && you.hand.length===0 && ai.hand.length===0){ over=true; }
+      render();
+    }
+    function render(){
+      const winTxt = over ? (ai.life<=0 && you.life>0 ? 'You win! 🏆'
+        : you.life<=0 && ai.life>0 ? 'The AI wins.'
+        : you.life>ai.life ? 'You win on life! 🏆' : you.life<ai.life ? 'AI wins on life.' : 'A draw.') : '';
+      root.innerHTML=`
+        <p class="muted">Reveal a card each. If your <b>element controls</b> the AI's, you deal its <b>d6</b>; a neutral or mirror match-up is decided by the <b>d6 gap</b>. First to drop the other to 0 life wins.</p>
+        <div class="felt" style="max-width:520px;margin:0 auto">
+          <div class="row" style="justify-content:space-between">
+            <span class="pill">🤖 AI &nbsp;❤ ${Math.max(0,ai.life)}</span>
+            <span class="muted">${deck.length} in deck</span>
+            <span class="pill">🧑 You &nbsp;❤ ${Math.max(0,you.life)}</span>
+          </div>
+          <div id="egmid" class="center" style="min-height:150px;margin:12px 0"></div>
+          <div class="h2" style="color:#dffbe9">Your hand</div>
+          <div id="eghand" class="row" style="justify-content:center"></div>
+        </div>
+        <div class="row" style="margin-top:12px;justify-content:center">
+          <button class="btn alt" id="egnew">New game</button>
+          ${over?`<span class="big" style="color:var(--good)">${winTxt}</span>`:''}
+        </div>`;
+      const mid=root.querySelector('#egmid');
+      if(last){
+        const box=el('div'); box.style.cssText='display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap';
+        const foe=el('div','center'); foe.innerHTML='<div class="muted" style="margin-bottom:4px">AI played</div>'; foe.appendChild(gdMini(last.ac));
+        const mine=el('div','center'); mine.innerHTML='<div class="muted" style="margin-bottom:4px">You played</div>'; mine.appendChild(gdMini(last.yc));
+        box.appendChild(foe); box.appendChild(mine); mid.appendChild(box);
+        const note=el('div','center',last.res.note); note.style.cssText='margin-top:10px;font-weight:800;color:'+(last.res.win==='you'?'var(--good)':last.res.win==='ai'?'var(--bad)':'var(--muted)'); mid.appendChild(note);
+      } else mid.appendChild(el('div','muted','Play a card to begin.'));
+      const hand=root.querySelector('#eghand');
+      you.hand.forEach((c,i)=>{ const m=gdMini(c); if(!over){ m.onclick=()=>play(i); } else m.style.opacity='.6'; hand.appendChild(m); });
+      root.querySelector('#egnew').onclick=newGame;
+    }
+    newGame();
+    return ()=>{ if(timer) clearTimeout(timer); };
+  }
+});
+
 /* ============================================================ */
 goHome();
 
 /* Dev hatch for headless smoke tests. */
-window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES };
+window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, egResolve, egAiPick };
 </script>
 </body>
 </html>
