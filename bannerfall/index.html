@@ -33,18 +33,19 @@
     border:1px solid var(--line);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;
     pointer-events:none;opacity:0;transition:opacity .25s;max-width:90%;text-align:center}
   .toast.show{opacity:1}
-  /* ── bottom HUD (gold + tile legend) ── */
-  .deck{padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
-    display:flex;gap:12px;align-items:center;background:#0c1320}
-  .gold{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:62px;gap:1px}
-  .gold .n{font-size:22px;font-weight:800;color:var(--gold);line-height:1}
+  /* ── bottom HUD (gold + your deck) ── */
+  .deck{padding:7px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
+    display:flex;gap:10px;align-items:center;background:#0c1320}
+  .gold{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:58px;gap:1px}
+  .gold .n{font-size:21px;font-weight:800;color:var(--gold);line-height:1}
   .gold .r{font-size:10px;color:#8fd6a0;font-weight:700}
   .gold .l{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .legend{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
-  .lg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
-  .lg .gp{font-size:14px;width:16px;text-align:center;color:var(--ink)}
-  .lg b{color:var(--ink);font-weight:600}
-  .lg .c{color:var(--gold);font-weight:700;margin-left:auto}
+  .deckbar{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .cc{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);background:#151d2e;border:1px solid var(--line);border-radius:7px;padding:3px 5px}
+  .cc .gp{font-size:13px;color:var(--ink);width:15px;text-align:center}
+  .cc b{color:var(--ink);font-weight:600;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cc .c{color:var(--gold);font-weight:700;margin-left:auto}
+  .cc.bld{border-color:#3a5a86}
   /* ── overlays ── */
   .over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
     gap:14px;background:rgba(10,15,24,.88);z-index:5;text-align:center;padding:24px}
@@ -55,7 +56,7 @@
     font-weight:800;cursor:pointer;letter-spacing:.02em}
   .btn:active{transform:scale(.97)}
   .win h1{color:var(--you)} .lose h1{color:var(--ai)}
-  .how{font-size:12.5px;color:var(--muted);line-height:1.7;text-align:left;max-width:335px}
+  .how{font-size:12.5px;color:var(--muted);line-height:1.7;text-align:left;max-width:340px}
   .how b{color:var(--ink)}
 </style>
 </head>
@@ -75,10 +76,10 @@
 
     <div class="over show" id="start">
       <h1>Bannerfall</h1>
-      <p>A 3½-minute tactics duel. Grow your economy, raise your army, and storm the rival house's keep.</p>
+      <p>A 3½-minute tactics duel. Play your deck across the field, out-muster the rival house, and storm their keep.</p>
       <div class="how">
-        <b>1.</b> Every tile next to yours shows <b>what it builds</b> and its cost. Tap a <b>glowing tile</b> to raise it.<br>
-        <b>2.</b> <b>⛏ Mines</b> grow gold · <b>⚔ Barracks</b> spawn soldiers that march the front · <b>♜ Towers</b> hold ground · <b>＋ Claim</b> is cheap land to expand your reach.<br>
+        <b>1.</b> Every tile next to yours offers <b>a card from your deck</b> — its icon and cost sit on the tile. Tap a <b>glowing tile</b> to play it there.<br>
+        <b>2.</b> <b>Units</b> deploy and march the front. <b>⛏ Mine</b> grows gold. <b>♜ Cannon</b> holds ground.<br>
         <b>3.</b> Push their color off the map — take their <b>keep</b>, or lead the banner bar at 0:00.
       </div>
       <button class="btn" id="startBtn">Take the field →</button>
@@ -92,12 +93,7 @@
 
   <div class="deck">
     <div class="gold"><div class="n" id="gold">50</div><div class="r" id="rate">▲0/s</div><div class="l">Gold</div></div>
-    <div class="legend">
-      <div class="lg"><span class="gp">⛏</span><b>Mine</b><span class="c">+gold</span></div>
-      <div class="lg"><span class="gp">⚔</span><b>Barracks</b><span class="c">troops</span></div>
-      <div class="lg"><span class="gp">♜</span><b>Tower</b><span class="c">defend</span></div>
-      <div class="lg"><span class="gp">＋</span><b>Claim</b><span class="c">expand</span></div>
-    </div>
+    <div class="deckbar" id="deckbar"></div>
   </div>
 
 <script>
@@ -107,25 +103,28 @@ const TAU=Math.PI*2;
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 
-// ── building types (economy / army / defence) ────────────────────────────
-const TYPES={
-  mine:    {name:'Mine',     hp:26, glyph:'⛏', income:1.4},
-  barracks:{name:'Barracks', hp:34, glyph:'⚔', spawn:5.0},
-  tower:   {name:'Tower',    hp:90, glyph:'♜', range:2.3, dmg:4, fire:0.75},
+// ── your deck: a fixed, curated roster (units deploy & march; buildings persist) ──
+const DECK={
+  mine:    {name:'Mine',     glyph:'⛏', kind:'build', build:'mine',  cost:40, w:0.17},
+  cannon:  {name:'Cannon',   glyph:'♜', kind:'build', build:'tower', cost:60, w:0.10},
+  cavalier:{name:'Cavalier', glyph:'»', kind:'unit', cost:25, count:2, hp:12, dmg:2.2, moveEvery:0.55, atkEvery:0.6, range:1.05, r:0.24, w:0.16},
+  skel:    {name:'Skeletons',glyph:'☠', kind:'unit', cost:30, count:3, hp:7,  dmg:1.8, moveEvery:0.5,  atkEvery:0.55,range:1.05, r:0.2,  w:0.14},
+  archer:  {name:'Archer',   glyph:'➹', kind:'unit', cost:45, count:2, hp:10, dmg:3.2, moveEvery:0.8,  atkEvery:0.9, range:2.1,  r:0.24, w:0.14},
+  knight:  {name:'Knight',   glyph:'▮', kind:'unit', cost:55, count:1, hp:36, dmg:3.0, moveEvery:1.0,  atkEvery:0.85,range:1.05, r:0.31, w:0.12},
+  mage:    {name:'Mage',     glyph:'✦', kind:'unit', cost:60, count:1, hp:15, dmg:5.0, moveEvery:0.8,  atkEvery:1.1, range:2.2,  r:0.27, w:0.10},
+  dragon:  {name:'Dragon',   glyph:'✷', kind:'unit', cost:90, count:1, hp:60, dmg:6.0, moveEvery:0.75, atkEvery:0.9, range:1.6,  r:0.35, w:0.07},
 };
-// per-tile presets: what a claimable tile offers, and its base gold cost
-const PRESET={ ground:{glyph:'＋', cost:20}, mine:{glyph:'⛏', cost:40}, barracks:{glyph:'⚔', cost:50}, tower:{glyph:'♜', cost:60} };
-const PRESET_W=[['ground',0.20],['mine',0.34],['barracks',0.30],['tower',0.16]];
+const DECK_KEYS=Object.keys(DECK);
+const BLD={ mine:{hp:26, income:1.4}, tower:{hp:90, range:2.3, dmg:4, fire:0.75} };
 const CITY={hp:380, range:2.7, dmg:7, fire:0.65};
-const SOLDIER={hp:16, maxhp:16, dmg:2.4, moveEvery:0.8, atkEvery:0.7, range:1.05};
 
 // ── economy / balance knobs ───────────────────────────────────────────────
 const COLS=7, ROWS=11;
-const MATCH_TIME=210;               // 3:30
+const MATCH_TIME=210;
 const START_GOLD=50, GOLD_CAP=260, GOLD_DRIP=1.7;
-const RING_SURCHARGE=12;            // +gold per hex-ring beyond the first
-const SUPPLY_CAP=28;
-const AI_EVERY=1.5;
+const RING_SURCHARGE=12;
+const UNIT_CAP=42;                  // perf/readability ceiling on standing units per side
+const AI_EVERY=1.4;
 
 // ── hex math (pointy-top, odd-r offset) ──────────────────────────────────
 function offToCube(col,row){ const x=col-(row-(row&1))/2, z=row, y=-x-z; return {x,y,z}; }
@@ -134,33 +133,34 @@ const CUBE_DIRS=[[1,-1,0],[1,0,-1],[0,1,-1],[-1,1,0],[-1,0,1],[0,-1,1]];
 function cubeDist(a,b){ return (Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z))/2; }
 
 // ── state ────────────────────────────────────────────────────────────────
-let hexes=[], hexById={}, soldiers=[], you, ai, running=false, over=false;
-let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, clock=MATCH_TIME, toastT=0, firstBuild=false;
+let hexes=[], hexById={}, units=[], you, ai, running=false, over=false;
+let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, clock=MATCH_TIME, toastT=0, firstPlay=false;
 
 function hid(col,row){ return row*COLS+col; }
 function inBounds(col,row){ return col>=0&&col<COLS&&row>=0&&row<ROWS; }
-const MID=(ROWS-1)/2;               // neutral frontier row
-function rollPreset(){ let r=Math.random(); for(const [t,w] of PRESET_W){ if((r-=w)<0) return t; } return 'ground'; }
+const MID=(ROWS-1)/2;
+const WSUM=DECK_KEYS.reduce((s,k)=>s+DECK[k].w,0);
+function rollCard(){ let r=Math.random()*WSUM; for(const k of DECK_KEYS){ if((r-=DECK[k].w)<0) return k; } return 'cavalier'; }
 
 function buildBoard(){
   hexes=[]; hexById={};
   for(let row=0; row<ROWS; row++) for(let col=0; col<COLS; col++){
     const home = row<MID?'ai' : row>MID?'you' : null;
-    const h={id:hid(col,row), col, row, cube:offToCube(col,row), home, owner:home, claimedBy:null, preset:rollPreset(), b:null, flash:0};
+    const h={id:hid(col,row), col, row, cube:offToCube(col,row), home, owner:home, claimedBy:null, card:rollCard(), b:null, flash:0};
     hexes.push(h); hexById[h.id]=h;
   }
   const mid=(COLS-1)/2|0;
   const yc=hexById[hid(mid,ROWS-2)], ac=hexById[hid(mid,1)];
   makeCity(yc,'you'); makeCity(ac,'ai');
   you={city:yc, gold:START_GOLD}; ai={city:ac, gold:START_GOLD};
-  // guarantee a viable opening: each keep's neighbours include a Mine and a Barracks
+  // guarantee a viable opening: each keep touches a Mine and a cheap unit
   for(const city of [yc,ac]){
     const ns=neighborsOf(city).filter(n=>!n.b);
-    if(!ns.some(n=>n.preset==='mine'))     ns[0].preset='mine';
-    if(!ns.some(n=>n.preset==='barracks')) (ns.find(n=>n.preset!=='mine')||ns[1]).preset='barracks';
+    if(!ns.some(n=>n.card==='mine')) ns[0].card='mine';
+    if(!ns.some(n=>DECK[n.card].kind==='unit')) (ns.find(n=>n.card!=='mine')||ns[1]).card='cavalier';
   }
 }
-function makeCity(h,owner){ h.owner=owner; h.claimedBy=owner; h.preset=null; h.b={type:'city',owner,hp:CITY.hp,maxhp:CITY.hp,cd:0}; }
+function makeCity(h,owner){ h.owner=owner; h.claimedBy=owner; h.card=null; h.b={type:'city',owner,glyph:'♜',hp:CITY.hp,maxhp:CITY.hp,cd:0}; }
 function neighborsOf(h){
   const out=[];
   for(const d of CUBE_DIRS){
@@ -183,20 +183,26 @@ function hexAt(x,y){
   return (best && bd < (SIZE*0.98)**2) ? best : null;
 }
 
-// ── claim (build a tile's preset) ─────────────────────────────────────────
+// ── claim / play a tile's card ────────────────────────────────────────────
 function costFor(owner,h){
   const city=owner==='you'?you.city:ai.city;
   const ring=Math.max(1,cubeDist(h.cube,city.cube));
-  return PRESET[h.preset].cost + RING_SURCHARGE*(ring-1);
+  return DECK[h.card].cost + RING_SURCHARGE*(ring-1);
 }
 function claimableFor(owner){
   const set=new Set();
-  for(const h of hexes){ if(h.claimedBy===owner){ for(const n of neighborsOf(h)) if(n.claimedBy==null && n.preset) set.add(n.id); } }
+  for(const h of hexes){ if(h.claimedBy===owner){ for(const n of neighborsOf(h)) if(n.claimedBy==null && n.card) set.add(n.id); } }
   return set;
 }
+function popOf(owner){ let n=0; for(const u of units) if(u.owner===owner) n++; return n; }
+function spawnUnit(owner,key,h){ const c=DECK[key];
+  units.push({owner,key,hexId:h.id,hp:c.hp,maxhp:c.hp,dmg:c.dmg,rng:c.range,mv:c.moveEvery,at:c.atkEvery,rr:c.r,glyph:c.glyph,mcd:Math.random()*0.4,acd:0,jit:Math.random()*0.6-0.3}); }
 function claim(owner,h){
-  const p=h.preset; h.claimedBy=owner; h.owner=owner; h.preset=null; h.flash=1;
-  if(p!=='ground'){ const T=TYPES[p]; h.b={type:p,owner,hp:T.hp,maxhp:T.hp,cd:0}; }
+  const c=DECK[h.card]; const key=h.card;
+  h.claimedBy=owner; h.owner=owner; h.card=null; h.flash=1;
+  if(c.kind==='build'){ const B=BLD[c.build]; h.b={type:c.build,owner,glyph:c.glyph,hp:B.hp,maxhp:B.hp,cd:0}; }
+  else { let pop=popOf(owner); for(let i=0;i<c.count && pop<UNIT_CAP;i++,pop++) spawnUnit(owner,key,h); }
+  return key;
 }
 
 // ── input ────────────────────────────────────────────────────────────────
@@ -206,9 +212,10 @@ function tapBoard(x,y){
   if(!(h.claimedBy==null && claimableFor('you').has(h.id))){ toast('Tap a glowing tile next to yours'); return; }
   const cost=costFor('you',h);
   if(you.gold<cost){ toast('Need ◆'+Math.ceil(cost)); return; }
-  const p=h.preset; you.gold-=cost; claim('you',h);
-  if(!firstBuild){ firstBuild=true;
-    toast(p==='mine'?'Mine up — gold rising. Now raise a Barracks':p==='barracks'?'Barracks up — soldiers marching':'Claimed — build a Mine or Barracks next'); }
+  const c=DECK[h.card]; you.gold-=cost; claim('you',h);
+  if(!firstPlay){ firstPlay=true;
+    toast(c.kind==='build' ? (c.build==='mine'?'Mine up — gold rising':'Cannon up — line held')
+                           : c.name+' deployed — marching to the front'); }
 }
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect();
@@ -217,20 +224,19 @@ cv.addEventListener('pointerdown',e=>{
 
 // ── AI ───────────────────────────────────────────────────────────────────
 function aiTurn(){
-  let mines=0,barr=0,tow=0; for(const h of hexes) if(h.b&&h.b.owner==='ai'){ const t=h.b.type; if(t==='mine')mines++; else if(t==='barracks')barr++; else if(t==='tower')tow++; }
+  let mines=0,cannons=0; for(const h of hexes) if(h.b&&h.b.owner==='ai'){ if(h.b.type==='mine')mines++; else if(h.b.type==='tower')cannons++; }
   const c=counts(); const pushed=c.yPush>0;
-  const want = pushed&&tow<2&&Math.random()<0.55 ? 'tower'
-             : mines<2 ? 'mine'
-             : barr<mines*0.8 ? 'barracks'
-             : (Math.random()<0.5?'mine':(Math.random()<0.7?'barracks':'ground'));
   const ids=[...claimableFor('ai')].map(i=>hexById[i]);
   if(!ids.length) return;
-  const anchor = want==='tower' ? you.city.cube : ai.city.cube;
-  let cands = ids.filter(h=>h.preset===want && ai.gold>=costFor('ai',h));
-  if(!cands.length) cands = ids.filter(h=>ai.gold>=costFor('ai',h));   // else expand however we can
-  if(!cands.length) return;
-  cands.sort((a,b)=>cubeDist(a.cube,anchor)-cubeDist(b.cube,anchor) || costFor('ai',a)-costFor('ai',b));
-  const h=cands[0]; ai.gold-=costFor('ai',h); claim('ai',h);
+  const aff=h=>ai.gold>=costFor('ai',h);
+  const byCard=(pred,anchor)=>{ const cc=ids.filter(h=>pred(DECK[h.card])&&aff(h)); if(!cc.length) return null; cc.sort((a,b)=>cubeDist(a.cube,anchor)-cubeDist(b.cube,anchor)); return cc[0]; };
+  let pick=null;
+  if(mines<2) pick=byCard(k=>k.build==='mine', ai.city.cube);
+  if(!pick && pushed && cannons<2) pick=byCard(k=>k.build==='tower', you.city.cube);
+  if(!pick) pick=byCard(k=>k.kind==='unit', you.city.cube);
+  if(!pick) pick=byCard(k=>k.build==='mine', ai.city.cube);
+  if(!pick){ const cc=ids.filter(aff); if(cc.length){ cc.sort((a,b)=>costFor('ai',a)-costFor('ai',b)); pick=cc[0]; } }
+  if(pick){ ai.gold-=costFor('ai',pick); claim('ai',pick); }
 }
 
 // ── simulation ─────────────────────────────────────────────────────────────
@@ -244,7 +250,7 @@ function counts(){
   }
   return {yInc,aInc,yPush,aPush,yHalf,aHalf};
 }
-function nearestEnemySoldier(s,me){ let t=null,td=1e9; for(const o of soldiers){ if(o.owner===s.owner||o.hp<=0)continue; const d=cubeDist(me.cube,hexById[o.hexId].cube); if(d<td){td=d;t=o;} } return {t,td}; }
+function nearestEnemyUnit(u,me){ let t=null,td=1e9; for(const o of units){ if(o.owner===u.owner||o.hp<=0)continue; const d=cubeDist(me.cube,hexById[o.hexId].cube); if(d<td){td=d;t=o;} } return {t,td}; }
 function nearestEnemyBuilding(owner,me){ let t=null,td=1e9; for(const h of hexes){ if(h.b&&h.b.owner!==owner){ const d=cubeDist(me.cube,h.cube); if(d<td){td=d;t=h;} } } return {t,td}; }
 
 let incCache={yInc:0,aInc:0};
@@ -252,38 +258,35 @@ function step(dt){
   if(!running) return;
   clock-=dt;
   const c=counts(); incCache=c;
-  you.gold=Math.min(GOLD_CAP, you.gold+(GOLD_DRIP+c.yInc*TYPES.mine.income)*dt);
-  ai.gold =Math.min(GOLD_CAP, ai.gold +(GOLD_DRIP+c.aInc*TYPES.mine.income)*dt);
+  you.gold=Math.min(GOLD_CAP, you.gold+(GOLD_DRIP+c.yInc*BLD.mine.income)*dt);
+  ai.gold =Math.min(GOLD_CAP, ai.gold +(GOLD_DRIP+c.aInc*BLD.mine.income)*dt);
   aiAcc+=dt; if(aiAcc>=AI_EVERY){ aiAcc=0; aiTurn(); }
 
   for(const h of hexes){ if(!h.b) continue; const B=h.b; B.cd-=dt;
-    if(B.type==='barracks'&&B.cd<=0){ B.cd=TYPES.barracks.spawn;
-      let pop=0; for(const o of soldiers) if(o.owner===B.owner) pop++;
-      if(pop<SUPPLY_CAP) soldiers.push({owner:B.owner,hexId:h.id,hp:SOLDIER.hp,maxhp:SOLDIER.maxhp,mcd:Math.random()*0.4,acd:0,jit:Math.random()*0.6-0.3}); }
     if((B.type==='tower'||B.type==='city')&&B.cd<=0){
-      const spec=B.type==='city'?CITY:TYPES.tower;
-      let tgt=null,td=1e9; for(const o of soldiers){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
+      const spec=B.type==='city'?CITY:BLD.tower;
+      let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
       if(tgt){ tgt.hp-=spec.dmg; B.cd=spec.fire; hitFx(hexById[tgt.hexId]); }
     }
   }
 
-  for(const s of soldiers){ s.mcd-=dt; s.acd-=dt; }
-  for(const s of soldiers){
-    if(s.hp<=0) continue;
-    const me=hexById[s.hexId];
-    const es=nearestEnemySoldier(s,me);
-    if(es.t && es.td<=SOLDIER.range){ if(s.acd<=0){ es.t.hp-=SOLDIER.dmg; s.acd=SOLDIER.atkEvery; hitFx(hexById[es.t.hexId]); } continue; }
-    const eb=nearestEnemyBuilding(s.owner,me);
-    if(eb.t && eb.td<=SOLDIER.range){ if(s.acd<=0){ eb.t.b.hp-=SOLDIER.dmg; s.acd=SOLDIER.atkEvery; hitFx(eb.t); } continue; }
-    if(s.mcd<=0){
-      const goal=(eb.t?eb.t:(s.owner==='you'?ai.city:you.city)).cube;
+  for(const u of units){ u.mcd-=dt; u.acd-=dt; }
+  for(const u of units){
+    if(u.hp<=0) continue;
+    const me=hexById[u.hexId];
+    const eu=nearestEnemyUnit(u,me);
+    if(eu.t && eu.td<=u.rng){ if(u.acd<=0){ eu.t.hp-=u.dmg; u.acd=u.at; hitFx(hexById[eu.t.hexId]); } continue; }
+    const eb=nearestEnemyBuilding(u.owner,me);
+    if(eb.t && eb.td<=u.rng){ if(u.acd<=0){ eb.t.b.hp-=u.dmg; u.acd=u.at; hitFx(eb.t); } continue; }
+    if(u.mcd<=0){
+      const goal=(eb.t?eb.t:(u.owner==='you'?ai.city:you.city)).cube;
       let nx=null,nd=1e9;
       for(const nb of neighborsOf(me)){ if(nb.b) continue; const d=cubeDist(nb.cube,goal); if(d<nd){nd=d;nx=nb;} }
-      if(nx){ s.hexId=nx.id; s.mcd=SOLDIER.moveEvery; nx.owner=s.owner; nx.flash=Math.max(nx.flash,0.6); }
-      else s.mcd=SOLDIER.moveEvery*0.5;
+      if(nx){ u.hexId=nx.id; u.mcd=u.mv; nx.owner=u.owner; nx.flash=Math.max(nx.flash,0.6); }
+      else u.mcd=u.mv*0.5;
     }
   }
-  soldiers=soldiers.filter(s=>s.hp>0);
+  units=units.filter(u=>u.hp>0);
 
   for(const h of hexes){ if(h.b && h.b.type!=='city' && h.b.hp<=0){ h.b=null; }
     if(h.flash>0) h.flash=Math.max(0,h.flash-dt*2.2); }
@@ -308,12 +311,11 @@ function draw(){
     if(h.flash>0) base=mix(base,'#ffffff',h.flash*0.55);
     hexPath(h.px,h.py,SIZE*0.94); ctx.fillStyle=base; ctx.fill();
     ctx.lineWidth=1; ctx.strokeStyle=C.line; ctx.stroke();
-    // a claimable tile advertises its preset (icon + cost) — this is the choice
-    if(claim && claim.has(h.id) && h.preset){
+    if(claim && claim.has(h.id) && h.card){
       hexPath(h.px,h.py,SIZE*0.9); ctx.strokeStyle=C.you; ctx.lineWidth=2.2; ctx.stroke(); ctx.fillStyle='rgba(79,142,247,.13)'; ctx.fill();
       const cost=costFor('you',h), afford=you.gold>=cost;
       ctx.fillStyle=afford?'#dfe8f5':'#6b7590'; ctx.font=`${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(PRESET[h.preset].glyph,h.px,h.py-SIZE*0.12);
+      ctx.fillText(DECK[h.card].glyph,h.px,h.py-SIZE*0.12);
       ctx.fillStyle=afford?'#f2c14e':'#8a6a4a'; ctx.font=`bold ${SIZE*0.34}px sans-serif`;
       ctx.fillText(Math.ceil(cost),h.px,h.py+SIZE*0.42);
     }
@@ -322,25 +324,34 @@ function draw(){
         ctx.fillStyle='#0b1420'; ctx.font=`bold ${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('♜',h.px,h.py+1);
       } else {
         ctx.fillStyle=own; hexPath(h.px,h.py,SIZE*0.62); ctx.fill();
-        ctx.fillStyle='#0b1420'; ctx.font=`${SIZE*0.55}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(TYPES[B.type].glyph,h.px,h.py+1);
+        ctx.fillStyle='#0b1420'; ctx.font=`${SIZE*0.55}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(B.glyph,h.px,h.py+1);
       }
       if(B.hp<B.maxhp){ const w=SIZE*0.8, hx=h.px-w/2, hy=h.py-SIZE*0.62;
         ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(hx,hy,w,3);
         ctx.fillStyle=own; ctx.fillRect(hx,hy,w*Math.max(0,B.hp/B.maxhp),3); }
     }
   }
-  for(const s of soldiers){ const h=hexById[s.hexId], own=s.owner==='you'?C.you:C.ai, r=SIZE*0.26;
-    const dx=s.jit*SIZE*0.35, dy=s.jit*SIZE*0.35;
+  for(const u of units){ const h=hexById[u.hexId], own=u.owner==='you'?C.you:C.ai, r=SIZE*u.rr;
+    const dx=u.jit*SIZE*0.34, dy=u.jit*SIZE*0.34;
     ctx.beginPath(); ctx.arc(h.px+dx,h.py+dy,r,0,TAU); ctx.fillStyle=own; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.stroke();
-    if(s.hp<s.maxhp){ const w=r*2; ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(h.px-r+dx,h.py-r-4+dy,w,2.5); ctx.fillStyle=own; ctx.fillRect(h.px-r+dx,h.py-r-4+dy,w*Math.max(0,s.hp/s.maxhp),2.5); }
+    ctx.fillStyle='#06122a'; ctx.font=`bold ${r*1.15}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(u.glyph,h.px+dx,h.py+dy+1);
+    if(u.hp<u.maxhp){ const w=r*2; ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(h.px-r+dx,h.py-r-4+dy,w,2.5); ctx.fillStyle=own; ctx.fillRect(h.px-r+dx,h.py-r-4+dy,w*Math.max(0,u.hp/u.maxhp),2.5); }
   }
   for(const f of fx){ const a=f.t/f.max; ctx.beginPath(); ctx.arc(f.x,f.y,SIZE*0.36*(1.4-a),0,TAU); ctx.strokeStyle=`rgba(255,240,180,${a})`; ctx.lineWidth=2.5; ctx.stroke(); }
 }
 
 // ── HUD ────────────────────────────────────────────────────────────────────
+function buildDeckBar(){
+  const bar=$('deckbar'); bar.innerHTML='';
+  for(const k of DECK_KEYS){ const c=DECK[k];
+    const el=document.createElement('div'); el.className='cc'+(c.kind==='build'?' bld':'');
+    el.innerHTML=`<span class="gp">${c.glyph}</span><b>${c.name}</b><span class="c">${c.cost}</span>`;
+    bar.appendChild(el);
+  }
+}
 function hud(){
   $('gold').textContent=Math.floor(you.gold);
-  $('rate').textContent='▲'+(GOLD_DRIP+incCache.yInc*TYPES.mine.income).toFixed(1)+'/s';
+  $('rate').textContent='▲'+(GOLD_DRIP+incCache.yInc*BLD.mine.income).toFixed(1)+'/s';
   const c=counts();
   const yp=c.aHalf?c.yPush/c.aHalf:0, ap=c.yHalf?c.aPush/c.yHalf:0;
   const fill=Math.max(4,Math.min(96, 50+(yp-ap)*50));
@@ -355,10 +366,10 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
 function loop(now){ const dt=Math.min(0.05,(now-tPrev)/1000||0); tPrev=now; step(dt); draw(); hud(); requestAnimationFrame(loop); }
 function resize(){ const r=cv.getBoundingClientRect(); cv.width=r.width|0; cv.height=r.height|0; layout(); }
 function start(){
-  buildBoard(); soldiers=[]; fx=[]; aiAcc=0; clock=MATCH_TIME; firstBuild=false; over=false; running=true; incCache={yInc:0,aInc:0};
+  buildBoard(); units=[]; fx=[]; aiAcc=0; clock=MATCH_TIME; firstPlay=false; over=false; running=true; incCache={yInc:0,aInc:0};
   layout();
   $('start').classList.remove('show'); $('end').classList.remove('show');
-  setTimeout(()=>toast('Each tile shows what it builds — tap a glowing one'),300);
+  setTimeout(()=>toast('Each tile offers a card from your deck — tap a glowing one'),300);
 }
 function finish(reason,win,c){
   running=false; over=true;
@@ -366,28 +377,28 @@ function finish(reason,win,c){
   $('endTitle').parentElement.className='over show '+(win?'win':'lose');
   let msg;
   if(reason==='city') msg = win ? 'You stormed their keep. Economy into army into the push — that\'s the loop.'
-                                : 'They breached your keep. Screen your Mines with Towers while the economy snowballs.';
+                                : 'They breached your keep. Screen your Mines with Cannons while the economy snowballs.';
   else { c=c||counts(); msg = win ? `Time — you held more of their ground (${c.yPush} vs ${c.aPush} tiles). The field is yours.`
-                                   : `Time — they held more of your ground (${c.aPush} vs ${c.yPush} tiles). Claim aggressive tiles earlier next time.`; }
+                                   : `Time — they held more of your ground (${c.aPush} vs ${c.yPush} tiles). Play aggressive tiles earlier next time.`; }
   $('endMsg').textContent=msg;
 }
 $('startBtn').onclick=start;
 $('againBtn').onclick=start;
 window.addEventListener('resize',resize);
-buildBoard(); resize(); requestAnimationFrame(loop);
+buildDeckBar(); buildBoard(); resize(); requestAnimationFrame(loop);
 
 // headless test hook
 window.__bf={
-  get s(){ const c=counts(); return {you,ai,soldiers,clock,running,over,yPush:c.yPush,aPush:c.aPush,yInc:c.yInc,
+  get s(){ const c=counts(); return {you,ai,units,clock,running,over,yPush:c.yPush,aPush:c.aPush,yInc:c.yInc,
     buildings:hexes.filter(h=>h.b).length}; },
   start, step, claimableFor, costFor, counts,
-  forceClaim(prefer){ const ids=[...claimableFor('you')].map(i=>hexById[i]);
-    let cands=(prefer?ids.filter(h=>h.preset===prefer):ids).filter(h=>you.gold>=costFor('you',h));
-    if(!cands.length) cands=ids.filter(h=>h.preset!=='ground'&&you.gold>=costFor('you',h)); // prefer real buildings
-    if(!cands.length) cands=ids.filter(h=>you.gold>=costFor('you',h));                       // else any (ground) to reach further
+  forceClaim(pref){ const ids=[...claimableFor('you')].map(i=>hexById[i]);
+    const match=h=>{ if(!pref) return true; const k=DECK[h.card]; return h.card===pref||k.kind===pref||k.build===pref; };
+    let cands=ids.filter(h=>match(h)&&you.gold>=costFor('you',h));
+    if(!cands.length) cands=ids.filter(h=>you.gold>=costFor('you',h));
     cands.sort((a,b)=>costFor('you',a)-costFor('you',b));
-    const h=cands[0]; if(h){ const t=h.preset; you.gold-=costFor('you',h); claim('you',h); return t; } return null; },
-  TYPES, PRESET };
+    const h=cands[0]; if(h){ you.gold-=costFor('you',h); return claim('you',h); } return null; },
+  DECK };
 })();
 </script>
 </body>
