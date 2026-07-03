@@ -3,60 +3,58 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>Tidehold</title>
+<title>Bannerfall</title>
 <style>
   :root{
-    --bg:#0e1a24; --water:#123243; --sand:#3a4a52;
-    --you:#2fb6c9; --you-2:#1c8ea0; --ai:#e06a5a; --ai-2:#b84a3c;
-    --ink:#eaf4f6; --muted:#89a3ad; --gold:#f2c14e; --line:#22404f;
+    --bg:#0f1622; --water:#182338; --sand:#3d4450;
+    --you:#4f8ef7; --you-2:#2f62c8; --ai:#e06a5a; --ai-2:#b84a3c;
+    --ink:#eef2f8; --muted:#93a0b4; --gold:#f2c14e; --line:#28324a;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     display:flex;flex-direction:column;overflow:hidden;user-select:none;touch-action:manipulation}
-  /* ── top HUD (enemy base + control) — never over the board ── */
+  /* ── top HUD (enemy keep + control) — never over the board ── */
   .top{padding:10px 12px 8px;display:flex;align-items:center;gap:12px}
   .brand{font-weight:700;letter-spacing:.02em;font-size:15px}
   .brand small{color:var(--muted);font-weight:500;margin-left:6px;font-size:11px}
   .basebar{flex:1;display:flex;flex-direction:column;gap:3px}
   .basebar .lab{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ai);font-weight:700;display:flex;justify-content:space-between}
-  .bar{height:8px;border-radius:6px;background:#20323c;overflow:hidden}
+  .bar{height:8px;border-radius:6px;background:#20293c;overflow:hidden}
   .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--ai),#f0a08f);transition:width .2s}
   .control{font-size:12px;color:var(--muted);white-space:nowrap}
   .control b{color:var(--you)} .control i{color:var(--ai);font-style:normal}
   /* ── board ── */
   .stage{flex:1;position:relative;min-height:0}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(9,20,28,.9);
+  .toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(10,16,26,.9);
     border:1px solid var(--line);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;
     pointer-events:none;opacity:0;transition:opacity .25s;max-width:90%;text-align:center}
   .toast.show{opacity:1}
-  /* ── bottom HUD (deck + gold) ── */
+  /* ── bottom HUD (muster + gold) ── */
   .deck{padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
-    display:flex;gap:8px;align-items:stretch;background:#0c161e}
+    display:flex;gap:8px;align-items:stretch;background:#0c1320}
   .gold{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:58px;gap:2px}
   .gold .n{font-size:22px;font-weight:800;color:var(--gold);line-height:1}
   .gold .l{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   .cards{display:flex;gap:8px;flex:1}
-  .card{flex:1;background:#14252f;border:1.5px solid var(--line);border-radius:12px;padding:8px 6px 7px;
+  .card{flex:1;background:#151d2e;border:1.5px solid var(--line);border-radius:12px;padding:8px 6px 7px;
     display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .1s,border-color .12s,opacity .12s}
   .card:active{transform:scale(.96)}
-  .card .ico{width:26px;height:26px}
   .card .nm{font-size:11.5px;font-weight:700}
   .card .co{font-size:11px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:3px}
   .card .co::before{content:'◆';font-size:9px}
-  .card.sel{border-color:var(--you);background:#153743;box-shadow:0 0 0 2px rgba(47,182,201,.35)}
+  .card.sel{border-color:var(--you);background:#16294a;box-shadow:0 0 0 2px rgba(79,142,247,.35)}
   .card.poor{opacity:.45}
   /* ── overlays ── */
   .over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
-    gap:14px;background:rgba(9,18,25,.86);z-index:5;text-align:center;padding:24px}
+    gap:14px;background:rgba(10,15,24,.86);z-index:5;text-align:center;padding:24px}
   .over.show{display:flex}
   .over h1{font-size:34px;letter-spacing:.01em}
   .over p{color:var(--muted);max-width:340px;line-height:1.5;font-size:14px}
-  .btn{background:var(--you);color:#04252b;border:none;border-radius:12px;padding:13px 26px;font-size:16px;
+  .btn{background:var(--you);color:#031233;border:none;border-radius:12px;padding:13px 26px;font-size:16px;
     font-weight:800;cursor:pointer;letter-spacing:.02em}
   .btn:active{transform:scale(.97)}
-  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-weight:600}
   .win h1{color:var(--you)} .lose h1{color:var(--ai)}
   .how{font-size:12.5px;color:var(--muted);line-height:1.7;text-align:left;max-width:320px}
   .how b{color:var(--ink)}
@@ -64,9 +62,9 @@
 </head>
 <body>
   <div class="top">
-    <div class="brand">Tidehold <small>hold the coast</small></div>
+    <div class="brand">Bannerfall <small>claim the field</small></div>
     <div class="basebar">
-      <div class="lab"><span>Enemy Stronghold</span><span id="ehp">100%</span></div>
+      <div class="lab"><span>Enemy Keep</span><span id="ehp">100%</span></div>
       <div class="bar"><span id="ebar" style="width:100%"></span></div>
     </div>
     <div class="control">Tiles <b id="yt">0</b> · <i id="at">0</i></div>
@@ -77,14 +75,14 @@
     <div class="toast" id="toast"></div>
 
     <div class="over show" id="start">
-      <h1>Tidehold</h1>
-      <p>A 2-minute coastal skirmish. Claim tiles, out-produce your rival, and crack their stronghold.</p>
+      <h1>Bannerfall</h1>
+      <p>A 2-minute tactics duel. Raise your banner, out-muster the rival house, and storm their keep.</p>
       <div class="how">
-        <b>1.</b> Tap a troop card, then a <b>glowing tile</b> to deploy.<br>
-        <b>2.</b> Troops march, fight, and <b>claim tiles</b> as they go.<br>
-        <b>3.</b> More tiles → more gold → more troops. Push to their stronghold.
+        <b>1.</b> Tap a unit, then a <b>glowing tile</b> to deploy.<br>
+        <b>2.</b> Units march, fight, and <b>plant your banner</b> as they go.<br>
+        <b>3.</b> More tiles → more gold → more units. March on their keep.
       </div>
-      <button class="btn" id="startBtn">Set sail →</button>
+      <button class="btn" id="startBtn">Take the field →</button>
     </div>
     <div class="over" id="end">
       <h1 id="endTitle">Victory</h1>
@@ -105,11 +103,11 @@ const TAU=Math.PI*2;
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 
-// ── troop types ──────────────────────────────────────────────────────────
+// ── unit types (FE-flavoured trio: fast / tanky / ranged) ─────────────────
 const TYPES={
-  runner:{name:'Runner', cost:2, hp:7,  dmg:2, range:1, moveEvery:0.55, atkEvery:0.55, col:'#8fe3d0'},
-  guard: {name:'Guard',  cost:4, hp:20, dmg:3, range:1, moveEvery:1.05, atkEvery:0.9,  col:'#a9c4ff'},
-  archer:{name:'Archer', cost:6, hp:9,  dmg:5, range:2, moveEvery:0.9,  atkEvery:1.1,  col:'#f5d38a'},
+  runner:{name:'Cavalier', cost:2, hp:7,  dmg:2, range:1, moveEvery:0.55, atkEvery:0.55, glyph:'»'},
+  guard: {name:'Knight',   cost:4, hp:20, dmg:3, range:1, moveEvery:1.05, atkEvery:0.9,  glyph:'▮'},
+  archer:{name:'Archer',   cost:6, hp:9,  dmg:5, range:2, moveEvery:0.9,  atkEvery:1.1,  glyph:'➹'},
 };
 const ORDER=['runner','guard','archer'];
 
@@ -127,7 +125,7 @@ function cubeDist(a,b){ return (Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z
 
 // ── state ────────────────────────────────────────────────────────────────
 let hexes=[], hexById={}, troops=[], you, ai, sel=null, running=false, over=false;
-let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, started=false, firstClaim=false, toastT=0;
+let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, firstClaim=false, toastT=0;
 
 function hid(col,row){ return row*COLS+col; }
 function inBounds(col,row){ return col>=0&&col<COLS&&row>=0&&row<ROWS; }
@@ -139,12 +137,10 @@ function buildBoard(){
     const h={id:hid(col,row), col, row, cube, owner:null, base:null, hp:0, flash:0};
     hexes.push(h); hexById[h.id]=h;
   }
-  // strongholds: yours bottom-centre, AI top-centre
   const mid=(COLS-1)/2|0;
   const yb=hexById[hid(mid,ROWS-1)], ab=hexById[hid(mid,0)];
   yb.base='you'; yb.owner='you'; yb.hp=BASE_HP;
   ab.base='ai';  ab.owner='ai';  ab.hp=BASE_HP;
-  // seed a little starting territory so deploys have room
   neighborsOf(yb).forEach(h=>{ if(!h.base) h.owner='you'; });
   neighborsOf(ab).forEach(h=>{ if(!h.base) h.owner='ai'; });
   you={base:yb, gold:START_GOLD}; ai={base:ab, gold:START_GOLD};
@@ -160,7 +156,6 @@ function neighborsOf(h){
 }
 function layout(){
   const w=cv.width, hgt=cv.height;
-  // fit the odd-r rectangle inside the canvas
   const sx=w/((COLS+0.5)*Math.sqrt(3));
   const sy=hgt/((ROWS-1)*1.5+2);
   SIZE=Math.min(sx,sy);
@@ -201,7 +196,7 @@ function tapBoard(x,y){
   if(you.gold < t.cost){ toast('Not enough gold'); return; }
   if(!canDeploy('you',h)){ toast('Deploy on a glowing tile'); return; }
   you.gold-=t.cost; spawn('you',sel,h);
-  if(!firstClaim){ firstClaim=true; toast('First tile claimed — keep pushing!'); }
+  if(!firstClaim){ firstClaim=true; toast('First tile claimed — press the advance!'); }
   if(you.gold < t.cost) sel=null;
   renderCards();
 }
@@ -214,11 +209,9 @@ cv.addEventListener('pointerdown',e=>{
 function aiTurn(){
   const affordable=ORDER.filter(k=>ai.gold>=TYPES[k].cost);
   if(!affordable.length) return;
-  // lean on cheap pressure, splash in guards/archers
   const pick = affordable[Math.random()<0.5 ? 0 : (Math.random()*affordable.length|0)];
   const dep=[...deployableFor('ai')].map(id=>hexById[id]);
   if(!dep.length) return;
-  // deploy on the tile closest to your base (push the front)
   dep.sort((a,b)=>cubeDist(a.cube,you.base.cube)-cubeDist(b.cube,you.base.cube));
   ai.gold-=TYPES[pick].cost; spawn('ai',pick,dep[0]);
 }
@@ -227,7 +220,6 @@ function aiTurn(){
 function tileCount(owner){ let n=0; for(const h of hexes) if(h.owner===owner) n++; return n; }
 function step(dt){
   if(!running) return;
-  // income scales with territory → snowball
   you.gold=Math.min(GOLD_CAP, you.gold+(BASE_INCOME+tileCount('you')*PER_TILE)*dt);
   ai.gold =Math.min(GOLD_CAP, ai.gold +(BASE_INCOME+tileCount('ai') *PER_TILE)*dt);
   aiAcc+=dt; if(aiAcc>=AI_EVERY){ aiAcc=0; aiTurn(); }
@@ -236,17 +228,14 @@ function step(dt){
   for(const t of troops){
     if(t.hp<=0) continue;
     const T=TYPES[t.type], me=hexById[t.hexId];
-    // nearest living enemy troop
     let tgt=null,td=1e9;
     for(const o of troops){ if(o.owner===t.owner||o.hp<=0) continue; const d=cubeDist(me.cube,hexById[o.hexId].cube); if(d<td){td=d;tgt=o;} }
     const enemyBase = t.owner==='you'?ai.base:you.base;
     const bd=cubeDist(me.cube,enemyBase.cube);
-    // attack if something in range (prefer troop, else base)
     if(tgt && td<=T.range && t.acd<=0){ tgt.hp-=T.dmg; t.acd=T.atkEvery; hitFx(hexById[tgt.hexId]); continue; }
     if(bd<=T.range && enemyBase.hp>0 && t.acd<=0){ enemyBase.hp-=T.dmg; t.acd=T.atkEvery; hitFx(enemyBase); continue; }
-    if(tgt && td<=T.range) continue;           // in range, waiting on cooldown
+    if(tgt && td<=T.range) continue;
     if(bd<=T.range && enemyBase.hp>0) continue;
-    // else move one step toward the goal (troop if it exists, else enemy base)
     if(t.mcd<=0){
       const goal = tgt ? hexById[tgt.hexId].cube : enemyBase.cube;
       let nx=null,nd=1e9;
@@ -277,23 +266,22 @@ function draw(){
     if(h.flash>0) base=mix(base,'#ffffff',h.flash*0.6);
     hexPath(h.px,h.py,SIZE*0.94); ctx.fillStyle=base; ctx.fill();
     ctx.lineWidth=1; ctx.strokeStyle=C.line; ctx.stroke();
-    if(dep && dep.has(h.id)){ hexPath(h.px,h.py,SIZE*0.94); ctx.strokeStyle=C.you; ctx.lineWidth=2.5; ctx.stroke(); ctx.fillStyle='rgba(47,182,201,.14)'; ctx.fill(); }
-    if(h.base){ // stronghold marker + hp ring
+    if(dep && dep.has(h.id)){ hexPath(h.px,h.py,SIZE*0.94); ctx.strokeStyle=C.you; ctx.lineWidth=2.5; ctx.stroke(); ctx.fillStyle='rgba(79,142,247,.15)'; ctx.fill(); }
+    if(h.base){
       const col=h.base==='you'?C.you:C.ai; ctx.fillStyle=col;
       ctx.beginPath(); ctx.arc(h.px,h.py,SIZE*0.46,0,TAU); ctx.fill();
-      ctx.fillStyle='#0b1a1f'; ctx.font=`bold ${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('★',h.px,h.py+1);
+      ctx.fillStyle='#0b1420'; ctx.font=`bold ${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('♜',h.px,h.py+1);
     }
   }
-  // troops
   for(const t of troops){
     const h=hexById[t.hexId], T=TYPES[t.type];
     const own=t.owner==='you'?C.you:C.ai;
     const r=SIZE*0.34;
     ctx.beginPath(); ctx.arc(h.px+t.jit*SIZE*0.3,h.py+t.jit*SIZE*0.3,r,0,TAU);
     ctx.fillStyle=own; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke();
-    ctx.fillStyle='#06222a'; ctx.font=`bold ${r*1.05}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(t.type==='runner'?'»':t.type==='guard'?'▮':'➹',h.px+t.jit*SIZE*0.3,h.py+t.jit*SIZE*0.3+1);
+    ctx.fillStyle='#06122a'; ctx.font=`bold ${r*1.05}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(T.glyph,h.px+t.jit*SIZE*0.3,h.py+t.jit*SIZE*0.3+1);
     if(t.hp<t.maxhp){ const w=r*2, hpx=h.px-r+t.jit*SIZE*0.3, hpy=h.py-r-5+t.jit*SIZE*0.3;
       ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(hpx,hpy,w,3);
       ctx.fillStyle=t.owner==='you'?C.you:'#f3b0a4'; ctx.fillRect(hpx,hpy,w*Math.max(0,t.hp/t.maxhp),3); }
@@ -314,7 +302,6 @@ function hud(){
   $('gold').textContent=Math.floor(you.gold);
   $('yt').textContent=tileCount('you'); $('at').textContent=tileCount('ai');
   const pct=Math.max(0,ai.base.hp)/BASE_HP*100; $('ebar').style.width=pct+'%'; $('ehp').textContent=Math.round(pct)+'%';
-  for(const el of document.querySelectorAll('.card')){ } // (cards refreshed on state change)
 }
 let lastGold=-1,lastSel='';
 function hudCards(){ if(Math.floor(you.gold)!==lastGold||sel!==lastSel){ lastGold=Math.floor(you.gold); lastSel=sel; renderCards(); } }
@@ -326,20 +313,20 @@ function loop(now){
   step(dt); draw(); hud(); hudCards();
   requestAnimationFrame(loop);
 }
-function resize(){ const r=cv.getBoundingClientRect(); cv.width=Math.max(1,r.width*devicePixelRatio|0); cv.height=Math.max(1,r.height*devicePixelRatio|0); ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); cv.width=r.width|0; cv.height=r.height|0; layout(); }
+function resize(){ const r=cv.getBoundingClientRect(); cv.width=r.width|0; cv.height=r.height|0; layout(); }
 function start(){
-  buildBoard(); troops=[]; fx=[]; sel=null; aiAcc=0; firstClaim=false; over=false; running=true; started=true;
+  buildBoard(); troops=[]; fx=[]; sel=null; aiAcc=0; firstClaim=false; over=false; running=true;
   layout(); renderCards();
   $('start').classList.remove('show'); $('end').classList.remove('show');
-  setTimeout(()=>toast('Tap a troop, then a glowing tile'),300);
+  setTimeout(()=>toast('Tap a unit, then a glowing tile'),300);
 }
 function finish(win){
   running=false; over=true; sel=null;
-  $('endTitle').textContent=win?'The coast is yours':'Stronghold lost';
+  $('endTitle').textContent=win?'The field is yours':'Your keep has fallen';
   $('endTitle').parentElement.className='over show '+(win?'win':'lose');
   $('endMsg').textContent=win
-    ? `You cracked their stronghold with ${tileCount('you')} tiles under your banner. Fun first, then the fight — that's the fix.`
-    : `They broke through. Grab more tiles early next time — territory is income, income is troops.`;
+    ? `You stormed their keep with ${tileCount('you')} tiles under your banner. Fun first, then the fight.`
+    : `They broke through. Claim more tiles early next time — territory is income, income is units.`;
 }
 $('startBtn').onclick=start;
 $('againBtn').onclick=start;
@@ -347,7 +334,7 @@ window.addEventListener('resize',resize);
 buildBoard(); resize(); renderCards(); requestAnimationFrame(loop);
 
 // headless test hook
-window.__th={get s(){return{you,ai,troops,tileCount,running,over}},start,step,deployableFor,
+window.__bf={get s(){return{you,ai,troops,tileCount,running,over}},start,step,deployableFor,
   forceDeploy(type){ const h=[...deployableFor('you')].map(i=>hexById[i])[0]; if(h) spawn('you',type,h); },
   TYPES};
 })();
