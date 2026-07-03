@@ -1545,10 +1545,12 @@ const GD_LENSES = [
   "If you cut half the content, which half stays?",
 ];
 
-// --- deterministic generator: balanced (even counts) + decorrelated (distinct seeds) ---
-function gdBalanced(vals, total){ const out=[]; for(let i=0;i<total;i++) out.push(vals[i%vals.length]); return out; }
-function gdRng(seed){ return ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
-function gdShuffleSeed(a, rnd){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+// --- deterministic generator: an authored grid. Every system is a clean cycle
+//     down the canonical (suit → rank) order, so 60 = LCM of the periods keeps
+//     each one perfectly balanced (d6 ×10, element ×20, pillar ×12, …). ---
+// canonical order = exactly how the spreadsheet sorts: suit S·H·D·C, then rank
+const GD_SORD=['S','H','D','C'];
+const GD_RORD=['1','2','3','4','5','6','7','8','9','10','J','Q','K','A','JK']; // A high (after K), Joker last
 let GD_DECK_CACHE=null;
 function buildGDDeck(){
   if(GD_DECK_CACHE) return GD_DECK_CACHE;
@@ -1556,23 +1558,20 @@ function buildGDDeck(){
   for(const s of SUITS) for(const r of RANKS) ids.push({ kind:'std', r:r.id, t:r.t, s:s.id, sym:s.sym, color:s.color });
   for(const s of SUITS) ids.push({ kind:'joker', r:'JK', t:'★', s:s.id, sym:s.sym, color:s.color });
   for(const s of SUITS) ids.push({ kind:'one',   r:'1',  t:'1', s:s.id, sym:s.sym, color:s.color });
-  const N=ids.length;                                   // 60
-  const seq20=[...Array(20)].map((_,i)=>i+1), seq10=[...Array(10)].map((_,i)=>i), seq12=[...Array(12)].map((_,i)=>i+1);
-  const d6  = gdShuffleSeed(gdBalanced([1,2,3,4,5,6], N), gdRng(1061));   // each value ×10
-  const d20 = gdShuffleSeed(gdBalanced(seq20, N), gdRng(2062));            // each ×3
-  const d10 = gdShuffleSeed(gdBalanced(seq10, N), gdRng(3063));            // each ×6
-  const elem= gdShuffleSeed(gdBalanced(GD_ELEMENTS.map(e=>e.id), N), gdRng(6066)); // element(3), each ×20
-  const pil = gdShuffleSeed(gdBalanced(GD_PILLARS.map(p=>p.id), N), gdRng(4064));   // pillar(5), each ×12
-  const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // bearing, each ×5
-  const sec = gdShuffleSeed([...Array(60)].map((_,i)=>i+1), gdRng(7067));  // unique 1..60 "seconds" stamp
+  ids.sort((a,b)=> (GD_SORD.indexOf(a.s)-GD_SORD.indexOf(b.s)) || (GD_RORD.indexOf(a.r)-GD_RORD.indexOf(b.r)));
+  const ELEM3=['earth','fire','water'];                 // element cycle down the sheet: Earth ▸ Fire ▸ Water
+  const PILL5=GD_PILLARS.map(p=>p.id);                   // A ▸ B ▸ C ▸ D ▸ E
   const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
   let li=0; const pc={ actions:0, balance:0, craft:0, drama:0, experience:0 };
   GD_DECK_CACHE = ids.map((c,i)=>{
     const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
     // 30 pairs: the two same-colour suits of each of the 15 ranks share a pair key (its twin)
     const pair = c.r + '·' + (c.color==='red' ? '♥♦' : '♠♣');
-    const P = pil[i];                                   // each pillar's 12 cards take its 12 distinct lessons
-    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], pillar:P, lesson:GD_PILLAR_LESSONS[P][pc[P]++], bearing:bear[i], sec:sec[i], pair, mau:GD_MAU[i] };
+    const P = PILL5[i%5];                               // pillar cycles A..E → each pillar's 12 cards take its 12 lessons
+    const card = { ...c, id, idx:i,
+      d6:(i%6)+1, d10:i%10, d20:(i%20)+1, bearing:(i%12)+1,
+      element:ELEM3[i%3], pillar:P, lesson:GD_PILLAR_LESSONS[P][pc[P]++],
+      sec:i+1, pair, mau:GD_MAU[i] };
     if(isPip(c)) card.lens = GD_LENSES[li++];       // 40 pips carry a design lens; the 20 non-pips do not
     return card;
   });

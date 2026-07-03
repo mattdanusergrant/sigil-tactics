@@ -40,8 +40,11 @@ and compasses use it). Its divisors are exactly 1, 2, 3, 4, 5, 6, 10, 12, 15,
 | 60 | ×1 | **unique id + a 1–60 "seconds" stamp** (also a minute/second timer, d60) |
 
 So one deck is a whole dice bag: draw for a **d6/d10/d12/d20/d30/d60**, two draws
-for **percentile (d100)**, and clean subsets for d2/d3/d4/d5/d15. The systems are
-generated *independently balanced*, so a card's dice never predict its colour.
+for **percentile (d100)**, and clean subsets for d2/d3/d4/d5/d15. The deck is laid
+out as an **authored grid** — every system runs as a clean repeating cycle down
+the canonical suit → rank order (Earth ▸ Fire ▸ Water, d6 1–6, pillars A–E, …),
+which stays perfectly balanced because 60 is the LCM of the periods. (Shuffling
+the physical deck randomises play; the tidy layout is for the reference sheet.)
 (Non-divisors like 8 and 13 **can't** be balanced on 60 — that's why the compass
 is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 
