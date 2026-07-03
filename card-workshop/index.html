@@ -1677,6 +1677,7 @@ GAMES.push({
         <div class="row" style="margin:8px 0">
           <button class="btn" id="gddraw">🎴 Draw a card</button>
           <button class="btn alt" id="gdall">Browse all 60</button>
+          <button class="btn alt" id="gdsheet">📊 Spreadsheet</button>
           <button class="btn alt" id="gdbackbtn">🂠 Card back</button>
           <button class="btn alt" id="gdprint">🖨️ Print reference</button>
         </div>
@@ -1719,6 +1720,32 @@ GAMES.push({
         out.appendChild(grid);
       });
     };
+    // spreadsheet: every card in order, one column per system (a divisor at a time)
+    const showSheet=()=>{ out.innerHTML='';
+      const cards=deck.slice().sort(bySuitRank);
+      const cols=['#','Card','R/B (2)','RPS (3)','Suit (4)','Colour (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Mau rule','Lens / Credential'];
+      let h='<table style="border-collapse:collapse;font-size:11px;min-width:1000px">';
+      h+='<thead><tr>'+cols.map(c=>`<th style="position:sticky;top:0;background:var(--panel2);color:#cfd6f0;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${c}</th>`).join('')+'</tr></thead><tbody>';
+      cards.forEach((c,i)=>{
+        const e=GD_ELEM[c.element], col=c.color==='red'?'#e06b6b':'#c7cde6';
+        const info = c.lens ? c.lens : (c.hero ? '🎮 '+c.hero.t : '');
+        const cells=[ i+1,
+          `<b style="color:${col}">${c.t}${c.sym||''}</b>`,
+          c.color==='red'?'Red':'Black',
+          `${GD_RPSI[c.rps].ic} ${GD_RPSI[c.rps].name}`,
+          SMETA[c.s] ? SMETA[c.s].sym+' '+SMETA[c.s].n : c.s,
+          `${e.ic} ${e.name}`,
+          c.d6, c.d10, `${c.bearing} ${gdArrow(c.bearing)}`,
+          c.r==='JK'?'★':c.r, c.d20, c.pair, c.sec,
+          `<span style="white-space:normal;display:block;min-width:230px">${c.mau}</span>`,
+          `<span style="white-space:normal;display:block;min-width:200px;color:var(--muted)">${info}</span>` ];
+        h+=`<tr style="background:${i%2?'#ffffff08':'transparent'}">`+cells.map(v=>`<td style="padding:5px 8px;border-bottom:1px solid #ffffff12;white-space:nowrap;vertical-align:top">${v}</td>`).join('')+'</tr>';
+      });
+      h+='</tbody></table>';
+      out.appendChild(el('div','muted','All 60 cards, in suit + rank order — one column per system (the number in each header is its divisor of 60). Scroll sideways for more.'));
+      const wrap=el('div'); wrap.style.cssText='overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px'; wrap.innerHTML=h;
+      out.appendChild(wrap);
+    };
     const showBack=()=>{ out.innerHTML='';
       const w=el('div','center'); w.appendChild(gdBack(1));
       w.appendChild(el('div','muted','Prints true at 63.5 × 88.9 mm (2.5 × 3.5 in) — print at 100% / actual size. On-screen ticks are representative.'));
@@ -1730,6 +1757,7 @@ GAMES.push({
       w.appendChild(leg); out.appendChild(w); };
     root.querySelector('#gddraw').onclick=showDraw;
     root.querySelector('#gdall').onclick=showAll;
+    root.querySelector('#gdsheet').onclick=showSheet;
     root.querySelector('#gdbackbtn').onclick=showBack;
     root.querySelector('#gdprint').onclick=()=>{ showAll(); if(window.print) setTimeout(()=>window.print(),60); };
     showDraw();
