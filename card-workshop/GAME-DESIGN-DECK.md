@@ -21,29 +21,45 @@ Everything below is playable there; the workshop is the deck's digital twin.
 | **Total** | **60** | |
 
 **Why 60?** It's the most-divisible small number (2²·3·5 — the reason clocks
-and compasses use it). Every system on the cards therefore partitions **evenly**:
+and compasses use it). Its divisors are exactly 1, 2, 3, 4, 5, 6, 10, 12, 15,
+20, 30, 60 — and **every one carries a balanced system** (each value appears
+`60 ÷ d` times):
 
-| System | Values | Each appears |
-|---|---|---:|
-| d6 | 1–6 | ×10 |
-| d20 | 1–20 | ×3 |
-| d10 | 0–9 | ×6 |
-| Element (Wu Xing) | 5 | ×12 |
-| Bearing (12-point) | 1–12 | ×5 |
-| Suit | 4 | ×15 |
+| `d` | each appears | System |
+|---:|---:|---|
+| 2 | ×30 | red / black |
+| 3 | ×20 | **rock-paper-scissors** (fast tiebreak / initiative) |
+| 4 | ×15 | suits |
+| 5 | ×12 | **colour pie** (MTG-style WUBRG) |
+| 6 | ×10 | d6 |
+| 10 | ×6 | d10 |
+| 12 | ×5 | 12-point bearing (also a d12 / scatter die) |
+| 15 | ×4 | ranks (1, A, 2–10, J, Q, K, ★) |
+| 20 | ×3 | d20 |
+| 30 | ×2 | **twin-pairs** (each card's same-rank, same-colour partner; also a d30) |
+| 60 | ×1 | **unique id + a 1–60 "seconds" stamp** (also a minute/second timer, d60) |
 
-So one deck is a whole dice bag: draw for a **d6/d10/d12/d20**, two draws for
-**percentile (d100)**, and clean subsets for d2/d3/d4/d5/d15/d30. The systems are
-generated *independently balanced*, so a card's dice never predict its element.
+So one deck is a whole dice bag: draw for a **d6/d10/d12/d20/d30/d60**, two draws
+for **percentile (d100)**, and clean subsets for d2/d3/d4/d5/d15. The systems are
+generated *independently balanced*, so a card's dice never predict its colour.
+(Non-divisors like 8 and 13 **can't** be balanced on 60 — that's why the compass
+is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 
 **Per-card contents**
 - **Poker index** (rank + suit) — the card still shuffles into any normal game.
 - **d6, d20, d10** — the randomiser core.
-- **Element** on the Wu Xing wheel — Wood → Earth → Water → Fire → Metal → Wood
-  (each *controls* the next; a clean pentagram, so every element beats exactly one
-  and loses to exactly one).
+- **Colour** on the MTG-style pie — White, Blue, Black, Red, Green. Each colour
+  has two allies and two enemies; the directed enemy-star is a clean pentagram,
+  so every colour **beats exactly one** enemy and loses to one (allies are
+  neutral): White ▸ Black ▸ Green ▸ Blue ▸ Red ▸ White.
+- **RPS throw** — Rock ▸ Scissors ▸ Paper ▸ Rock. A fast, three-way tiebreak or
+  initiative cycle, independent of the colour pie.
 - **Bearing** — a 12-point compass / clock direction (doubles as a scatter die).
-- **Mau rule** — one of 60 unique house rules (see §5's *Mau Mixer*).
+- **Twin** — every card's same-rank, same-colour partner (30 pairs → memory games
+  and a d30).
+- **Seconds** — a unique **1–60** stamp: a serial number, and a way to use the
+  deck as a minute / second timer or turn-order.
+- **Mau rule** — one of 60 unique house rules (see §4's *Mau Mixer*).
 - **Design lens** (40 pip cards) *or* **shipped-title credential + QR** (the 20
   courts, jokers, and 1s — draw one, scan, play a real game).
 
@@ -80,8 +96,8 @@ state* without extra components:
    pip (①–④) now at top-left. One card tracks a value 0–3, a turn phase, or a
    "tapped" level.
 2. **Upright vs Reversed.** The ▲UP mark gives every card two readings — e.g. a
-   lens question and its inverse, an element's *generating* vs *controlling*
-   mode, or a scoring value that halves when reversed (tarot-style).
+   lens question and its inverse, a colour's *allied* vs *enemy* mode, or a
+   scoring value that halves when reversed (tarot-style).
 3. **The bearing points.** Lay a card so its arrow aims at the player, pile, or
    number it targets — a physical "this affects *you*" pointer.
 4. **The rose is a dial.** Spin the back's 12-point rose to log a 1–12 value: the
@@ -95,12 +111,12 @@ state* without extra components:
 
 Each names the systems it leans on. **★ = playable now in the Card Game Workshop.**
 
-### ★ Elemental Gambit — 1v1 duel (elements + d6)
-Twenty life each. Both reveal a card. If your **element controls** the opponent's
-(per the wheel), you deal its **d6**; a neutral or mirror match-up is settled by
-the **d6 gap** (higher wins the difference; a tie deals nothing). Draw back up to
-five. First to drop the other to **0 life** wins. *The clean showcase for the
-type wheel.*
+### ★ Elemental Gambit — 1v1 duel (colour pie + d6)
+Twenty life each. Both reveal a card. If your **colour beats** the opponent's
+enemy-colour (the MTG-style pie), you deal its **d6**; an ally or mirror match-up
+is settled by the **d6 gap** (higher wins the difference; a tie deals nothing).
+Draw back up to five. First to drop the other to **0 life** wins. *The clean
+showcase for the colour wheel.*
 
 ### ★ Vault Run — 1v1 press-your-luck (dice + bearing)
 Flip cards to pile up **loot** — each adds its **d6**. A flip only **busts**
@@ -134,6 +150,11 @@ thrower **calls a distance in cm**; measure with the **card-back ruler**. Score
 the **d20** of the thrown card **minus the error in cm** (min 0). Deal 3 throws
 each; highest total wins. *The only game that uses the deck as a measuring
 instrument — pure showcase for the ruler edges.*
+
+**More system hooks** (drop into any game): **RPS** settles ties or initiative
+in one reveal; **twins** power a 30-pair memory/concentration game; **seconds**
+turn the deck into a timer (flip until you hit a called value) or a turn-order
+(low seconds goes first); **red/black** is a coin-flip that's always in hand.
 
 ### Mau Mixer — the deck as a rule randomiser (Mau rules)
 Every card carries one of **60 unique Mau rules**. To build a Mau/Mao variant,

@@ -1335,21 +1335,31 @@ GAMES.push({
 /* ============================================================
    GAME DESIGN DECK — a 60-card multi-tool + its flagship micro-game
    60 = 52 standard + 4 suited jokers + 4 aces-low "1"s. Every card also
-   carries: d6, d20, d10, a Wu-Xing element, a 12-point bearing, a Mau rule,
+   carries: d6, d20, d10, an MTG-style colour, a 12-point bearing, an RPS throw,
+   a same-rank/colour twin (30 pairs), a unique 1-60 "seconds" stamp, a Mau rule,
    and (pips) a design lens or (courts/jokers/ones) a shipped-title credential.
-   60 is the most-divisible small number, so every system partitions evenly.
+   60 is the most-divisible small number, so every system partitions evenly
+   (2 red/black · 3 RPS · 4 suits · 5 colours · 6 d6 · 10 d10 · 12 bearing ·
+   15 ranks · 20 d20 · 30 pairs · 60 unique/seconds).
    ============================================================ */
-// --- Wu Xing element wheel: each element CONTROLS exactly one other (a clean pentagram) ---
+// --- Colour pie (MTG-style WUBRG): each colour has 2 allies + 2 enemies. The
+//     directed enemy-star is a clean pentagram — every colour beats exactly one. ---
 const GD_ELEMENTS = [
-  { id:'wood',  name:'Wood',  ic:'🌱', color:'#4caf50' },
-  { id:'fire',  name:'Fire',  ic:'🔥', color:'#ef5350' },
-  { id:'earth', name:'Earth', ic:'⛰️', color:'#c9a24b' },
-  { id:'metal', name:'Metal', ic:'⚙️', color:'#90a4ae' },
-  { id:'water', name:'Water', ic:'💧', color:'#42a5f5' },
+  { id:'white', name:'White', ic:'☀️', color:'#c6a94b' },
+  { id:'blue',  name:'Blue',  ic:'💧', color:'#3a86e0' },
+  { id:'black', name:'Black', ic:'💀', color:'#6a6a7a' },
+  { id:'red',   name:'Red',   ic:'🔥', color:'#d9433f' },
+  { id:'green', name:'Green', ic:'🌿', color:'#3fa34d' },
 ];
 const GD_ELEM = Object.fromEntries(GD_ELEMENTS.map(e=>[e.id,e]));
-const GD_CONTROLS = { wood:'earth', earth:'water', water:'fire', fire:'metal', metal:'wood' };
-const gdBeats = (a,b) => GD_CONTROLS[a]===b;   // element a controls (beats) element b
+const GD_CONTROLS = { white:'black', black:'green', green:'blue', blue:'red', red:'white' }; // the enemy each colour beats
+const gdBeats = (a,b) => GD_CONTROLS[a]===b;   // colour a beats its enemy b (allies are neutral)
+
+// --- Rock-Paper-Scissors (the 3-slot, ×20 each): a fast tiebreak / initiative cycle ---
+const GD_RPS = [ { id:'rock', ic:'✊', name:'Rock' }, { id:'paper', ic:'✋', name:'Paper' }, { id:'scissors', ic:'✌️', name:'Scissors' } ];
+const GD_RPS_BEATS = { rock:'scissors', scissors:'paper', paper:'rock' };
+const GD_RPSI = Object.fromEntries(GD_RPS.map(r=>[r.id,r]));
+const gdRpsBeats = (a,b) => GD_RPS_BEATS[a]===b;
 
 // --- 60 unique Mau rules (idea seeds / a randomiser to assemble a ruleset) ---
 const GD_MAU = [
@@ -1490,13 +1500,17 @@ function buildGDDeck(){
   const d6  = gdShuffleSeed(gdBalanced([1,2,3,4,5,6], N), gdRng(1061));   // each value ×10
   const d20 = gdShuffleSeed(gdBalanced(seq20, N), gdRng(2062));            // each ×3
   const d10 = gdShuffleSeed(gdBalanced(seq10, N), gdRng(3063));            // each ×6
-  const elem= gdShuffleSeed(gdBalanced(GD_ELEMENTS.map(e=>e.id), N), gdRng(4064)); // each ×12
-  const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // each ×5
+  const elem= gdShuffleSeed(gdBalanced(GD_ELEMENTS.map(e=>e.id), N), gdRng(4064)); // colour, each ×12
+  const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // bearing, each ×5
+  const rps = gdShuffleSeed(gdBalanced(GD_RPS.map(r=>r.id), N), gdRng(6066)); // RPS, each ×20
+  const sec = gdShuffleSeed([...Array(60)].map((_,i)=>i+1), gdRng(7067));  // unique 1..60 "seconds" stamp
   const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
   let li=0, hi=0;
   GD_DECK_CACHE = ids.map((c,i)=>{
     const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
-    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], bearing:bear[i], mau:GD_MAU[i] };
+    // 30 pairs: the two same-colour suits of each of the 15 ranks share a pair key (its twin)
+    const pair = c.r + '·' + (c.color==='red' ? '♥♦' : '♠♣');
+    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], bearing:bear[i], rps:rps[i], sec:sec[i], pair, mau:GD_MAU[i] };
     if(isPip(c)) card.lens = GD_LENSES[li++]; else card.hero = GD_HEROES[hi++];
     return card;
   });
@@ -1534,9 +1548,11 @@ function gdBig(card){
       <div style="text-align:right"><div style="font-size:22px">${e.ic}</div><div style="font-size:8px;font-weight:800;color:${e.color}">${e.name.toUpperCase()}</div></div>
     </div>
     ${kind?`<div style="font-size:8.5px;font-weight:800;color:#8a6d1f;letter-spacing:.08em;margin-top:1px">${kind}</div>`:''}
-    <div style="display:flex;gap:5px;justify-content:center;margin:9px 0 7px">
-      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}
+    <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:9px 0 6px">
+      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}${gdPip('RPS',GD_RPSI[card.rps].ic)}
     </div>
+    <div style="display:flex;justify-content:center;gap:10px;font-size:8px;color:#8a8676;margin-bottom:6px">
+      <span>⏱ ${card.sec}s / 60</span><span>twin ${card.pair}</span></div>
     <div style="border-top:1px dashed #ccc;padding-top:6px">
       <div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">MAU RULE</div>
       <div style="font-size:11px;line-height:1.3;font-weight:600;color:#222">${card.mau}</div>
@@ -1639,7 +1655,7 @@ function vaultAITurn(deck, myScore, oppScore){
 GAMES.push({
   id:'gddeck', title:'Game Design Deck', players:'reference', tag:'60-card multi-tool · printable',
   chips:[{k:'custom',t:'60 cards'},{k:'custom',t:'dice+elements'}],
-  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, a Wu-Xing element, a 12-point bearing, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
+  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, an MTG-style colour, a 12-point bearing, an RPS throw, a same-colour twin (30 pairs), a unique 1-60 seconds stamp, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
   mount(root){
     const deck=buildGDDeck();
     // even-partition proof (computed, not asserted in prose)
@@ -1648,6 +1664,9 @@ GAMES.push({
       && [1,2,3,4,5,6].every(v=>cnt('d6',v)===10)
       && GD_ELEMENTS.every(e=>cnt('element',e.id)===12)
       && [1,2,3,4,5,6,7,8,9,10,11,12].every(v=>cnt('bearing',v)===5)
+      && GD_RPS.every(r=>cnt('rps',r.id)===20)
+      && new Set(deck.map(c=>c.pair)).size===30
+      && new Set(deck.map(c=>c.sec)).size===60
       && new Set(deck.map(c=>c.mau)).size===60;
     if(!document.getElementById('gd-print-style')){ const st=el('style'); st.id='gd-print-style';
       st.textContent='@media print{header,.back{display:none!important}#app{max-width:none!important}.gd-noprint{display:none!important}body{background:#fff!important}#view{padding:0!important}}';
@@ -1662,8 +1681,10 @@ GAMES.push({
           <button class="btn alt" id="gdprint">🖨️ Print reference</button>
         </div>
         <div class="row" style="gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap">
-          ${GD_ELEMENTS.map((e,i)=>`<span>${e.ic} ${e.name} → ${GD_ELEM[GD_CONTROLS[e.id]].ic} ${GD_ELEM[GD_CONTROLS[e.id]].name}</span>`).join('<span style="opacity:.4">·</span>')}
-          <span style="opacity:.7">(each element controls the next)</span>
+          ${GD_ELEMENTS.map((e,i)=>`<span>${e.ic} ${e.name} ▸ ${GD_ELEM[GD_CONTROLS[e.id]].ic}</span>`).join('<span style="opacity:.4">·</span>')}
+          <span style="opacity:.7">(colour beats its one enemy)</span>
+          <span style="opacity:.4">|</span>
+          ${GD_RPS.map(r=>`<span>${r.ic} ▸ ${GD_RPSI[GD_RPS_BEATS[r.id]].ic}</span>`).join('<span style="opacity:.4">·</span>')}
         </div>
       </div>
       <div id="gdout" style="margin-top:12px"></div>`;
@@ -1714,12 +1735,12 @@ function egAiPick(hand){
 }
 
 /* ---- Flagship micro-game: ELEMENTAL GAMBIT (you vs AI) ----
-   Play a card; the Wu-Xing wheel + d6 resolve it. Controlling element = full d6
-   damage; a neutral/mirror match-up is decided by the d6 difference. First to 0. */
+   Play a card; the MTG-style colour pie + d6 resolve it. A colour beating its
+   enemy = full d6 damage; an ally/mirror match-up is decided by the d6 gap. */
 GAMES.push({
   id:'elemental', title:'Elemental Gambit', players:'1 player vs AI', tag:'flagship · elements + dice',
   chips:[{k:'custom',t:'GD deck'},{k:'custom',t:'type wheel'}],
-  blurb:'The Game Design Deck\'s showcase duel. Each turn you and the AI reveal a card; if your element controls theirs you deal its d6, otherwise a neutral clash is settled by the d6 gap. Twenty life each — drop the AI to zero. Shows the element wheel and dice systems in one tight loop.',
+  blurb:'The Game Design Deck\'s showcase duel. Each turn you and the AI reveal a card; if your colour beats theirs (the MTG-style pie) you deal its d6, otherwise an ally/mirror clash is settled by the d6 gap. Twenty life each — drop the AI to zero. Shows the colour wheel and dice systems in one tight loop.',
   mount(root){
     let deck, you, ai, over, last, timer=null;
     function draw(who){ if(deck.length && who.hand.length<5) who.hand.push(deck.pop()); }
@@ -1744,7 +1765,7 @@ GAMES.push({
         : you.life<=0 && ai.life>0 ? 'The AI wins.'
         : you.life>ai.life ? 'You win on life! 🏆' : you.life<ai.life ? 'AI wins on life.' : 'A draw.') : '';
       root.innerHTML=`
-        <p class="muted">Reveal a card each. If your <b>element controls</b> the AI's, you deal its <b>d6</b>; a neutral or mirror match-up is decided by the <b>d6 gap</b>. First to drop the other to 0 life wins.</p>
+        <p class="muted">Reveal a card each. If your <b>colour beats</b> the AI's enemy-colour, you deal its <b>d6</b>; an ally or mirror match-up is decided by the <b>d6 gap</b>. First to drop the other to 0 life wins.</p>
         <div class="felt" style="max-width:520px;margin:0 auto">
           <div class="row" style="justify-content:space-between">
             <span class="pill">🤖 AI &nbsp;❤ ${Math.max(0,ai.life)}</span>
@@ -1841,7 +1862,7 @@ GAMES.push({
 goHome();
 
 /* Dev hatch for headless smoke tests. */
-window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, egResolve, egAiPick, gdBack, vaultFlip, vaultAITurn, GD_ORIENT_USES };
+window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, GD_RPS, gdRpsBeats, egResolve, egAiPick, gdBack, vaultFlip, vaultAITurn, GD_ORIENT_USES };
 </script>
 </body>
 </html>

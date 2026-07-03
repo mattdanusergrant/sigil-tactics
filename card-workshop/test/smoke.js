@@ -133,11 +133,27 @@ test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
   assert(d.filter(c=>c.lens).length===40, 'lens count '+d.filter(c=>c.lens).length);
   assert(d.filter(c=>c.hero).length===20, 'hero count '+d.filter(c=>c.hero).length);
 });
-test('element wheel is a clean pentagram (each controls exactly one)', ()=>{
+test('colour pie is a clean pentagram (each beats exactly one enemy)', ()=>{
   const b=cw.gdBeats, E=cw.GD_ELEMENTS.map(e=>e.id);
-  E.forEach(a=>{ assert(E.filter(x=>b(a,x)).length===1, a+' should control exactly 1');
-                 assert(E.filter(x=>b(x,a)).length===1, a+' should be controlled by exactly 1');
-                 assert(!b(a,a), a+' cannot control itself'); });
+  assert(E.length===5, '5 colours');
+  E.forEach(a=>{ assert(E.filter(x=>b(a,x)).length===1, a+' should beat exactly 1');
+                 assert(E.filter(x=>b(x,a)).length===1, a+' should lose to exactly 1');
+                 assert(!b(a,a), a+' cannot beat itself'); });
+});
+test('RPS 3-slot: ×20 each + a proper cycle', ()=>{
+  const d=cw.buildGDDeck(), cnt=v=>d.filter(c=>c.rps===v).length;
+  cw.GD_RPS.forEach(r=>assert(cnt(r.id)===20, 'rps '+r.id+' ×'+cnt(r.id)));
+  const rb=cw.gdRpsBeats;
+  assert(rb('rock','scissors')&&rb('scissors','paper')&&rb('paper','rock'), 'cycle');
+  assert(!rb('rock','paper')&&!rb('rock','rock'), 'no false beats');
+});
+test('30 twin-pairs (each key exactly 2 cards) + unique 1-60 seconds', ()=>{
+  const d=cw.buildGDDeck();
+  const keys={}; d.forEach(c=>keys[c.pair]=(keys[c.pair]||0)+1);
+  assert(Object.keys(keys).length===30, 'pair keys '+Object.keys(keys).length);
+  assert(Object.values(keys).every(n=>n===2), 'a pair is not exactly 2');
+  const secs=d.map(c=>c.sec).sort((a,b)=>a-b);
+  assert(new Set(secs).size===60 && secs[0]===1 && secs[59]===60, 'seconds not a 1-60 permutation');
 });
 
 test('card back renders + 5 orientation systems', ()=>{
