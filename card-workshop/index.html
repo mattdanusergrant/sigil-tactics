@@ -1691,13 +1691,34 @@ GAMES.push({
     const out=root.querySelector('#gdout');
     const showDraw=()=>{ const c=deck[Math.floor(Math.random()*deck.length)];
       out.innerHTML=''; const wrap=el('div','center'); wrap.appendChild(gdBig(c)); out.appendChild(wrap); };
-    const showAll=()=>{ out.innerHTML='';
-      const g=el('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:7px;justify-content:center';
-      deck.forEach(c=>{ const m=gdMini(c); m.onclick=()=>{ out.innerHTML=''; const w=el('div','center'); const b=gdBig(c);
-        const back=el('button','btn alt sm gd-noprint','‹ back to all'); back.style.marginBottom='8px';
-        back.onclick=showAll; w.appendChild(back); w.appendChild(b); out.appendChild(w); };
-        g.appendChild(m); });
-      out.appendChild(g); };
+    // full-size browse, organised into labelled groups (default: by suit, in rank order)
+    const RORD=['1','A','2','3','4','5','6','7','8','9','10','J','Q','K','JK'];
+    const SORD=['S','H','D','C'], SMETA={S:{sym:'♠',n:'Spades'},H:{sym:'♥',n:'Hearts'},D:{sym:'♦',n:'Diamonds'},C:{sym:'♣',n:'Clubs'}};
+    const byRankSuit=(a,b)=>(RORD.indexOf(a.r)-RORD.indexOf(b.r))||(SORD.indexOf(a.s)-SORD.indexOf(b.s));
+    const bySuitRank=(a,b)=>(SORD.indexOf(a.s)-SORD.indexOf(b.s))||(RORD.indexOf(a.r)-RORD.indexOf(b.r));
+    function groupsFor(mode){
+      if(mode==='color')   return [['red','Red · ♥♦','♥'],['black','Black · ♠♣','♠']].map(([id,label,ic])=>({label,ic,cards:deck.filter(c=>c.color===id).sort(byRankSuit)}));
+      if(mode==='element') return GD_ELEMENTS.map(e=>({label:e.name,ic:e.ic,cards:deck.filter(c=>c.element===e.id).sort(bySuitRank)}));
+      if(mode==='seconds') return [{label:'by the 1–60 seconds stamp',ic:'⏱',cards:deck.slice().sort((a,b)=>a.sec-b.sec)}];
+      return SORD.map(s=>({label:SMETA[s].n,ic:SMETA[s].sym,cards:deck.filter(c=>c.s===s).sort(byRankSuit)})); // suit
+    }
+    let allMode='suit';
+    const showAll=(mode)=>{ allMode=mode||allMode; out.innerHTML='';
+      const ctrl=el('div','row gd-noprint'); ctrl.style.cssText='margin-bottom:8px;justify-content:center';
+      ctrl.appendChild(el('span','muted','Group by:'));
+      [['suit','Suit'],['color','Twin colour'],['element','Colour pie'],['seconds','Seconds']].forEach(([m,lab])=>{
+        const b=el('button','btn alt sm',lab); if(m===allMode){ b.style.borderColor='var(--accent)'; b.style.color='var(--accent2)'; }
+        b.onclick=()=>showAll(m); ctrl.appendChild(b); });
+      out.appendChild(ctrl);
+      groupsFor(allMode).forEach(gp=>{
+        const h=el('div','h2'); h.style.cssText='color:#cfd6f0;margin:16px 0 8px;border-top:1px solid var(--line);padding-top:10px';
+        h.innerHTML=`${gp.ic} ${gp.label} <span class="muted" style="font-weight:400">· ${gp.cards.length} cards</span>`;
+        out.appendChild(h);
+        const grid=el('div'); grid.style.cssText='display:flex;flex-wrap:wrap;gap:12px;justify-content:center';
+        gp.cards.forEach(c=>grid.appendChild(gdBig(c)));
+        out.appendChild(grid);
+      });
+    };
     const showBack=()=>{ out.innerHTML='';
       const w=el('div','center'); w.appendChild(gdBack(1));
       w.appendChild(el('div','muted','Prints true at 63.5 × 88.9 mm (2.5 × 3.5 in) — print at 100% / actual size. On-screen ticks are representative.'));
