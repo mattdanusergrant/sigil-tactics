@@ -1578,6 +1578,20 @@ function buildGDDeck(){
   return GD_DECK_CACHE;
 }
 
+// --- per-suit ink colour for card faces (customisable in the Card Customizer, persisted) ---
+const GD_INK_KEY='gd-suit-ink-v1';
+const GD_INK_DEFAULT={ S:'#222222', C:'#222222', H:'#c0392b', D:'#c0392b' };  // classic: ♠♣ dark, ♥♦ red
+const GD_INK_PRESETS={
+  'Classic':       { S:'#222222', C:'#222222', H:'#c0392b', D:'#c0392b' },
+  'Blue & Red':    { S:'#1e3a8a', C:'#3b82c4', H:'#c0284a', D:'#e06a8a' },
+  'Cool & Warm':   { S:'#0f766e', C:'#2dd4bf', H:'#c02626', D:'#e08a1e' },
+  'Minimal':       { S:'#2452b5', C:'#222222', H:'#c0392b', D:'#e0912e' },
+};
+function gdLoadInk(){ try{ const s=localStorage.getItem(GD_INK_KEY); if(s) return Object.assign({}, GD_INK_DEFAULT, JSON.parse(s)); }catch(e){} return Object.assign({}, GD_INK_DEFAULT); }
+function gdSaveInk(){ try{ localStorage.setItem(GD_INK_KEY, JSON.stringify(GD_SUIT_INK)); }catch(e){} }
+let GD_SUIT_INK = gdLoadInk();
+const suitInk = s => GD_SUIT_INK[s] || '#222';
+
 // --- GD card renderers ---
 function gdArrow(b){ return `<span style="display:inline-block;transform:rotate(${(b%12)*30}deg)">↑</span>`; }
 function gdPip(label,val,arrow){
@@ -1586,7 +1600,7 @@ function gdPip(label,val,arrow){
      <div style="font-size:7px;font-weight:800;color:#998">${label}</div></div>`;
 }
 function gdBig(card){
-  const e=GD_ELEM[card.element], p=GD_PILLAR_BY[card.pillar], col=card.color==='red'?'#c0392b':'#222';
+  const e=GD_ELEM[card.element], p=GD_PILLAR_BY[card.pillar], col=suitInk(card.s);
   const kind = card.kind==='joker' ? 'SUITED JOKER · wild' : card.kind==='one' ? 'ACE-LOW · rank 1' : '';
   const w=el('div'); w.style.cssText='width:230px;background:#fbfaf5;border-radius:12px;padding:12px;box-shadow:0 6px 22px #0008;border:1px solid #d8d4c4';
   w.innerHTML=`
@@ -1613,7 +1627,7 @@ function gdBig(card){
   return w;
 }
 function gdMini(card){
-  const e=GD_ELEM[card.element], col=card.color==='red'?'#c0392b':'#222';
+  const e=GD_ELEM[card.element], col=suitInk(card.s);
   const d=el('div'); d.style.cssText='width:70px;height:98px;background:#fbfaf5;border-radius:7px;position:relative;box-shadow:0 2px 5px #0006;flex:0 0 auto;cursor:pointer;overflow:hidden;border:1px solid #ded9c8';
   d.innerHTML=`
     <div style="position:absolute;top:3px;left:5px;font-weight:900;font-size:13px;color:${col};line-height:1">${card.t}<div style="font-size:11px">${card.sym||''}</div></div>
@@ -1958,6 +1972,67 @@ GAMES.push({
       root.querySelector('#vrnew').onclick=newGame;
     }
     newGame();
+  }
+});
+
+/* ---- Card Customizer: play with the four suit inks live, presets + preview ---- */
+GAMES.push({
+  id:'customizer', title:'Card Customizer', players:'tool', tag:'suit colours · live preview',
+  chips:[{k:'custom',t:'suit ink'}],
+  blurb:'Play with the four suit colours live. Pick any ink per suit, try presets, and watch sample cards update instantly — the pairs (♠♣ and ♥♦) stay grouped so you can keep each reading as a team. Save to apply it across the whole deck (stored in this browser).',
+  mount(root){
+    const SM={ S:{sym:'♠',n:'Spades'}, H:{sym:'♥',n:'Hearts'}, D:{sym:'♦',n:'Diamonds'}, C:{sym:'♣',n:'Clubs'} };
+    const PAIRS=[['S','C','Pair 1 · ♠ + ♣'],['H','D','Pair 2 · ♥ + ♦']];
+    const inputs={}, hexes={}, prevs={};
+    function inkCard(s){
+      const m=SM[s], ink=GD_SUIT_INK[s];
+      const d=el('div'); d.style.cssText='width:84px;height:118px;background:#fbfaf5;border-radius:9px;position:relative;box-shadow:0 2px 7px #0007;border:1px solid #ded9c8;flex:0 0 auto';
+      d.innerHTML=`<div style="position:absolute;top:6px;left:8px;font-weight:900;font-size:17px;color:${ink};line-height:1">A<div style="font-size:15px">${m.sym}</div></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:${ink}">${m.sym}</div>
+        <div style="position:absolute;bottom:6px;right:8px;font-weight:900;font-size:17px;color:${ink};transform:rotate(180deg)">A<div style="font-size:15px">${m.sym}</div></div>`;
+      return d;
+    }
+    function refresh(){ ['S','H','D','C'].forEach(s=>{
+      if(hexes[s]) hexes[s].textContent=GD_SUIT_INK[s];
+      if(prevs[s]){ prevs[s].innerHTML=''; prevs[s].appendChild(inkCard(s)); } }); }
+    function applyPreset(name){ const p=GD_INK_PRESETS[name]; if(!p) return;
+      Object.assign(GD_SUIT_INK, p);
+      ['S','H','D','C'].forEach(s=>{ if(inputs[s]) inputs[s].value=GD_SUIT_INK[s]; });
+      refresh(); }
+
+    root.innerHTML='';
+    root.appendChild(el('p','muted','Pick an ink per suit and watch the cards update. The two pairs — ♠♣ and ♥♦ — sit together so you can keep each pair reading as a team. <b>Save</b> applies your colours to every card in the deck (this browser).'));
+    const prow=el('div','row'); prow.appendChild(el('span','muted','Presets:'));
+    Object.keys(GD_INK_PRESETS).forEach(name=>{ const b=el('button','btn alt sm',name); b.onclick=()=>applyPreset(name); prow.appendChild(b); });
+    root.appendChild(prow);
+
+    const grid=el('div'); grid.style.cssText='display:flex;flex-wrap:wrap;gap:16px;margin-top:14px';
+    PAIRS.forEach(([a,b,label])=>{
+      const box=el('div'); box.style.cssText='border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel)';
+      box.appendChild(el('div','h2',label));
+      const row=el('div'); row.style.cssText='display:flex;gap:18px;justify-content:center';
+      [a,b].forEach(s=>{
+        const cell=el('div'); cell.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';
+        cell.appendChild(el('div',null,SM[s].sym+' '+SM[s].n));
+        const holder=el('div'); prevs[s]=holder; holder.appendChild(inkCard(s)); cell.appendChild(holder);
+        const inp=document.createElement('input'); inp.type='color'; inp.value=GD_SUIT_INK[s];
+        inp.style.cssText='width:60px;height:34px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;padding:2px';
+        inp.oninput=()=>{ GD_SUIT_INK[s]=inp.value; refresh(); };
+        inputs[s]=inp; cell.appendChild(inp);
+        const hex=el('div','muted',GD_SUIT_INK[s]); hex.style.fontVariant='tabular-nums'; hexes[s]=hex; cell.appendChild(hex);
+        row.appendChild(cell);
+      });
+      box.appendChild(row);
+      grid.appendChild(box);
+    });
+    root.appendChild(grid);
+
+    const arow=el('div','row'); arow.style.marginTop='16px';
+    const save=el('button','btn good','💾 Save for the whole deck'); save.onclick=()=>{ gdSaveInk(); toast('Suit colours saved ✓'); };
+    const reset=el('button','btn alt','Reset to Classic'); reset.onclick=()=>applyPreset('Classic');
+    arow.appendChild(save); arow.appendChild(reset);
+    arow.appendChild(el('span','muted','Then open Game Design Deck → Draw / Browse to see them applied.'));
+    root.appendChild(arow);
   }
 });
 
