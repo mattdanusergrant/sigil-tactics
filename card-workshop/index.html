@@ -1335,12 +1335,12 @@ GAMES.push({
 /* ============================================================
    GAME DESIGN DECK — a 60-card multi-tool + its flagship micro-game
    60 = 52 standard + 4 suited jokers + 4 aces-low "1"s. Every card also
-   carries: d6, d20, d10, an element (Fire/Water/Earth), a mana colour (WUBRG),
-   a 12-point bearing, a same-rank/colour twin (30 pairs), a 1-60 "seconds" stamp,
-   a Mau rule,
+   carries: d6, d20, d10, an element (Fire/Water/Earth), a design pillar with a
+   one-sentence lesson, a 12-point bearing, a same-rank/colour twin (30 pairs),
+   a 1-60 "seconds" stamp, a Mau rule,
    and (pips) a design lens or (courts/jokers/ones) a shipped-title credential.
    60 is the most-divisible small number, so every system partitions evenly
-   (2 red/black · 3 elements · 4 suits · 5 mana colours · 6 d6 · 10 d10 · 12
+   (2 red/black · 3 elements · 4 suits · 5 design pillars · 6 d6 · 10 d10 · 12
    bearing · 15 ranks · 20 d20 · 30 twin-pairs · 60 unique/seconds).
    ============================================================ */
 // --- 3-slot ELEMENTS (×20 each): a fast triangle — Fire ▸ Earth ▸ Water ▸ Fire ---
@@ -1353,18 +1353,89 @@ const GD_ELEM = Object.fromEntries(GD_ELEMENTS.map(e=>[e.id,e]));
 const GD_ELEM_BEATS = { fire:'earth', earth:'water', water:'fire' }; // fire scorches earth, earth dams water, water douses fire
 const gdBeats = (a,b) => GD_ELEM_BEATS[a]===b;   // element a beats b (a mirror is a tie)
 
-// --- 5-slot MANA colours (×12 each): MTG-style pie. Each colour has 2 allies + 2
-//     enemies; the directed enemy-star is a clean pentagram (beats exactly one). ---
-const GD_MANA = [
-  { id:'white', name:'White', ic:'⚪', color:'#d9c98a' },
-  { id:'blue',  name:'Blue',  ic:'🔵', color:'#3a86e0' },
-  { id:'black', name:'Black', ic:'⚫', color:'#6a6a7a' },
-  { id:'red',   name:'Red',   ic:'🔴', color:'#d9433f' },
-  { id:'green', name:'Green', ic:'🟢', color:'#3fa34d' },
+// --- 5-slot DESIGN PILLARS (×12 each): the deck's designer-signature axis.
+//     Not a combat cycle — five categories, and every card is a one-sentence
+//     lesson on its pillar (12 distinct lessons per pillar → 60 unique). ---
+const GD_PILLARS = [
+  { id:'mechanics', name:'Mechanics', ic:'⚙️', color:'#7c8cff' },
+  { id:'balance',   name:'Balance',   ic:'⚖️', color:'#e0b13a' },
+  { id:'feel',      name:'Feel',      ic:'✨', color:'#e05aa0' },
+  { id:'theme',     name:'Theme',     ic:'🎭', color:'#a07cff' },
+  { id:'player',    name:'Player',    ic:'🎯', color:'#36c2a0' },
 ];
-const GD_MANA_BY = Object.fromEntries(GD_MANA.map(m=>[m.id,m]));
-const GD_MANA_BEATS = { white:'black', black:'green', green:'blue', blue:'red', red:'white' }; // the enemy each colour beats
-const gdManaBeats = (a,b) => GD_MANA_BEATS[a]===b;   // colour a beats its enemy b (allies neutral)
+const GD_PILLAR_BY = Object.fromEntries(GD_PILLARS.map(p=>[p.id,p]));
+const GD_PILLAR_LESSONS = {
+  mechanics:[
+    "A mechanic is a verb; if players can't say what they DO, the design isn't finished.",
+    "Your core loop must be fun on the third repetition, not just the first.",
+    "Every rule you add is a rule every player must learn — spend that budget wisely.",
+    "A real decision has at least two options a reasonable player would defend.",
+    "If one line of play dominates, you don't have a strategy — you have a solved puzzle.",
+    "Depth comes from mechanics interacting; mechanics in isolation are just chores.",
+    "Constrain options to make choices meaningful, not to punish the player.",
+    "The best mechanics teach themselves through consequences, not through text.",
+    "Cut any rule whose only job is to patch another rule.",
+    "Randomness adds drama to inputs and injustice to outputs — pick which end.",
+    "A turn should end with the player itching for the next one to start.",
+    "Simple rules with deep consequences beat complex rules with shallow ones.",
+  ],
+  balance:[
+    "Balance isn't sameness; it's every option getting a moment to shine.",
+    "Tune the outliers first — the best and worst options define the whole spread.",
+    "If a number never changed in playtest, you never actually tested it.",
+    "A dominant strategy is a balance bug wearing a strategy costume.",
+    "Give a losing player a path back, or the game ends long before it's over.",
+    "Cost must scale with power, or the powerful option is just the correct one.",
+    "Reward the leader and games end early; help the loser and they stay alive.",
+    "Measure balance by what players PICK, not by what your spreadsheet calls equal.",
+    "Snowballing is fun for one player and misery for everyone else at the table.",
+    "An economy leaks or floods — design the drains as carefully as the taps.",
+    "Perfect symmetry is balanced but often dull; aim for asymmetry with parity.",
+    "Data tells you WHAT is broken; players tell you HOW it feels broken.",
+  ],
+  feel:[
+    "Game feel is the gap between input and delight — keep it short.",
+    "Juice is feedback the player never asked for but instantly loves.",
+    "Every action deserves a reaction: a sound, a motion, a number popping.",
+    "If doing nothing but the core action feels good, you have a game.",
+    "Responsiveness beats realism; a snappy wrong number outshines a laggy right one.",
+    "Screen shake, particles, and squash-and-stretch are cheap and worth every frame.",
+    "The first ten seconds of touch decide whether the player trusts your game.",
+    "Anticipation and follow-through sell an action more than the action itself.",
+    "Polish the verb the player does a thousand times before the one they do once.",
+    "Audio is half of feel; mute the game and watch it lose its soul.",
+    "Make success feel earned and failure feel fair — both are feel, not logic.",
+    "If testers fidget with a mechanic during the tutorial, that mechanic feels right.",
+  ],
+  theme:[
+    "Theme is the promise on the box; every system should keep it.",
+    "Mechanics that fight the fiction confuse players faster than any rule.",
+    "A strong theme lets players guess the rules before you explain them.",
+    "Story is what happened; narrative is the space you leave players to make it theirs.",
+    "Art direction is a constraint, not a coat of paint — decide it early.",
+    "The best reskin changes what a game MEANS without touching what it DOES.",
+    "One coherent world beats a dozen clever references.",
+    "Give players a fantasy to inhabit, not just a task to complete.",
+    "Flavour text is free worldbuilding; waste none of it.",
+    "Cohesion is a feature — every mismatched font is a tiny broken promise.",
+    "Theme earns forgiveness: players excuse rough edges that fit the world.",
+    "If you can't say the fantasy in one sentence, players won't feel it in ten hours.",
+  ],
+  player:[
+    "Design for a specific player, not for everyone — 'everyone' is nobody.",
+    "The tutorial is the first level; if it's boring, so is the promise.",
+    "Teach one thing at a time, and let the player use it before you teach the next.",
+    "Players don't read; they poke — design for the poke.",
+    "Onboarding is a funnel, and every rule you front-load is a leak.",
+    "Respect the player's time: cut the step that makes them wait to have fun.",
+    "Accessibility isn't charity; it's more players and sharper design for all of them.",
+    "Watch what players do, not what they say they'll do.",
+    "A confused player blames themselves, quits, and never tells you why.",
+    "Motivation is a loop of goal, action, reward — break any link and they leave.",
+    "The player's mental model is the real interface; design that, then the buttons.",
+    "The first-time experience happens exactly once — protect it above all.",
+  ],
+};
 
 // --- 60 unique Mau rules (idea seeds / a randomiser to assemble a ruleset) ---
 const GD_MAU = [
@@ -1506,16 +1577,17 @@ function buildGDDeck(){
   const d20 = gdShuffleSeed(gdBalanced(seq20, N), gdRng(2062));            // each ×3
   const d10 = gdShuffleSeed(gdBalanced(seq10, N), gdRng(3063));            // each ×6
   const elem= gdShuffleSeed(gdBalanced(GD_ELEMENTS.map(e=>e.id), N), gdRng(6066)); // element(3), each ×20
-  const mana= gdShuffleSeed(gdBalanced(GD_MANA.map(m=>m.id), N), gdRng(4064));      // mana(5), each ×12
+  const pil = gdShuffleSeed(gdBalanced(GD_PILLARS.map(p=>p.id), N), gdRng(4064));   // pillar(5), each ×12
   const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // bearing, each ×5
   const sec = gdShuffleSeed([...Array(60)].map((_,i)=>i+1), gdRng(7067));  // unique 1..60 "seconds" stamp
   const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
-  let li=0, hi=0;
+  let li=0, hi=0; const pc={ mechanics:0, balance:0, feel:0, theme:0, player:0 };
   GD_DECK_CACHE = ids.map((c,i)=>{
     const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
     // 30 pairs: the two same-colour suits of each of the 15 ranks share a pair key (its twin)
     const pair = c.r + '·' + (c.color==='red' ? '♥♦' : '♠♣');
-    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], mana:mana[i], bearing:bear[i], sec:sec[i], pair, mau:GD_MAU[i] };
+    const P = pil[i];                                   // each pillar's 12 cards take its 12 distinct lessons
+    const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], pillar:P, lesson:GD_PILLAR_LESSONS[P][pc[P]++], bearing:bear[i], sec:sec[i], pair, mau:GD_MAU[i] };
     if(isPip(c)) card.lens = GD_LENSES[li++]; else card.hero = GD_HEROES[hi++];
     return card;
   });
@@ -1544,7 +1616,7 @@ function gdHeroBlock(h){
        <div style="font-size:7.5px;color:#2a80c0;word-break:break-all">${url}</div></div></div>`;
 }
 function gdBig(card){
-  const e=GD_ELEM[card.element], col=card.color==='red'?'#c0392b':'#222';
+  const e=GD_ELEM[card.element], p=GD_PILLAR_BY[card.pillar], col=card.color==='red'?'#c0392b':'#222';
   const kind = card.kind==='joker' ? 'SUITED JOKER · wild' : card.kind==='one' ? 'ACE-LOW · rank 1' : '';
   const w=el('div'); w.style.cssText='width:230px;background:#fbfaf5;border-radius:12px;padding:12px;box-shadow:0 6px 22px #0008;border:1px solid #d8d4c4';
   w.innerHTML=`
@@ -1554,10 +1626,14 @@ function gdBig(card){
     </div>
     ${kind?`<div style="font-size:8.5px;font-weight:800;color:#8a6d1f;letter-spacing:.08em;margin-top:1px">${kind}</div>`:''}
     <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:9px 0 6px">
-      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}${gdPip('mana',GD_MANA_BY[card.mana].ic)}
+      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}${gdPip('pillar',p.ic)}
     </div>
     <div style="display:flex;justify-content:center;gap:10px;font-size:8px;color:#8a8676;margin-bottom:6px">
       <span>⏱ ${card.sec}s / 60</span><span>twin ${card.pair}</span></div>
+    <div style="background:#f2f0e6;border-radius:8px;padding:6px 8px;margin-bottom:6px">
+      <div style="font-size:8px;font-weight:800;color:${p.color};letter-spacing:.1em">${p.ic} ${p.name.toUpperCase()} · PILLAR</div>
+      <div style="font-size:10.5px;line-height:1.3;color:#333">${card.lesson}</div>
+    </div>
     <div style="border-top:1px dashed #ccc;padding-top:6px">
       <div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">MAU RULE</div>
       <div style="font-size:11px;line-height:1.3;font-weight:600;color:#222">${card.mau}</div>
@@ -1572,7 +1648,7 @@ function gdMini(card){
   const d=el('div'); d.style.cssText='width:70px;height:98px;background:#fbfaf5;border-radius:7px;position:relative;box-shadow:0 2px 5px #0006;flex:0 0 auto;cursor:pointer;overflow:hidden;border:1px solid #ded9c8';
   d.innerHTML=`
     <div style="position:absolute;top:3px;left:5px;font-weight:900;font-size:13px;color:${col};line-height:1">${card.t}<div style="font-size:11px">${card.sym||''}</div></div>
-    <div style="position:absolute;top:3px;right:4px;font-size:11px">${GD_MANA_BY[card.mana].ic}</div>
+    <div style="position:absolute;top:3px;right:4px;font-size:11px">${GD_PILLAR_BY[card.pillar].ic}</div>
     <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:${e.color}">${e.ic}</div>
     <div style="position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:4px;font-size:7.5px;font-weight:800;color:#555">
       <span>⚅${card.d6}</span><span>◱${card.d20}</span><span>${gdArrow(card.bearing)}</span></div>`;
@@ -1660,7 +1736,7 @@ function vaultAITurn(deck, myScore, oppScore){
 GAMES.push({
   id:'gddeck', title:'Game Design Deck', players:'reference', tag:'60-card multi-tool · printable',
   chips:[{k:'custom',t:'60 cards'},{k:'custom',t:'dice+elements'}],
-  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, an element (Fire/Water/Earth), a mana colour (MTG-style WUBRG), a 12-point bearing, a same-colour twin (30 pairs), a unique 1-60 seconds stamp, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
+  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, an element (Fire/Water/Earth), a design pillar with a one-sentence lesson, a 12-point bearing, a same-colour twin (30 pairs), a unique 1-60 seconds stamp, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
   mount(root){
     const deck=buildGDDeck();
     // even-partition proof (computed, not asserted in prose)
@@ -1669,7 +1745,8 @@ GAMES.push({
       && [1,2,3,4,5,6].every(v=>cnt('d6',v)===10)
       && [1,2,3,4,5,6,7,8,9,10,11,12].every(v=>cnt('bearing',v)===5)
       && GD_ELEMENTS.every(e=>cnt('element',e.id)===20)
-      && GD_MANA.every(m=>cnt('mana',m.id)===12)
+      && GD_PILLARS.every(p=>cnt('pillar',p.id)===12)
+      && new Set(deck.map(c=>c.lesson)).size===60
       && new Set(deck.map(c=>c.pair)).size===30
       && new Set(deck.map(c=>c.sec)).size===60
       && new Set(deck.map(c=>c.mau)).size===60;
@@ -1690,8 +1767,8 @@ GAMES.push({
           ${GD_ELEMENTS.map(e=>`<span>${e.ic} ${e.name} ▸ ${GD_ELEM[GD_ELEM_BEATS[e.id]].ic}</span>`).join('<span style="opacity:.4">·</span>')}
           <span style="opacity:.7">(element beats one)</span>
           <span style="opacity:.4">|</span>
-          ${GD_MANA.map(m=>`<span>${m.ic}▸${GD_MANA_BY[GD_MANA_BEATS[m.id]].ic}</span>`).join('<span style="opacity:.4">·</span>')}
-          <span style="opacity:.7">(mana beats its enemy)</span>
+          ${GD_PILLARS.map(p=>`<span>${p.ic} ${p.name}</span>`).join('<span style="opacity:.4">·</span>')}
+          <span style="opacity:.7">(5 design pillars — each card a lesson)</span>
         </div>
       </div>
       <div id="gdout" style="margin-top:12px"></div>`;
@@ -1706,7 +1783,7 @@ GAMES.push({
     function groupsFor(mode){
       if(mode==='color')   return [['red','Red · ♥♦','♥'],['black','Black · ♠♣','♠']].map(([id,label,ic])=>({label,ic,cards:deck.filter(c=>c.color===id).sort(byRankSuit)}));
       if(mode==='element') return GD_ELEMENTS.map(e=>({label:e.name,ic:e.ic,cards:deck.filter(c=>c.element===e.id).sort(bySuitRank)}));
-      if(mode==='mana')    return GD_MANA.map(m=>({label:m.name,ic:m.ic,cards:deck.filter(c=>c.mana===m.id).sort(bySuitRank)}));
+      if(mode==='pillar')  return GD_PILLARS.map(p=>({label:p.name,ic:p.ic,cards:deck.filter(c=>c.pillar===p.id).sort(bySuitRank)}));
       if(mode==='seconds') return [{label:'by the 1–60 seconds stamp',ic:'⏱',cards:deck.slice().sort((a,b)=>a.sec-b.sec)}];
       return SORD.map(s=>({label:SMETA[s].n,ic:SMETA[s].sym,cards:deck.filter(c=>c.s===s).sort(byRankSuit)})); // suit
     }
@@ -1714,7 +1791,7 @@ GAMES.push({
     const showAll=(mode)=>{ allMode=mode||allMode; out.innerHTML='';
       const ctrl=el('div','row gd-noprint'); ctrl.style.cssText='margin-bottom:8px;justify-content:center';
       ctrl.appendChild(el('span','muted','Group by:'));
-      [['suit','Suit'],['color','Twin colour'],['element','Element (3)'],['mana','Mana (5)'],['seconds','Seconds']].forEach(([m,lab])=>{
+      [['suit','Suit'],['color','Twin colour'],['element','Element (3)'],['pillar','Pillar (5)'],['seconds','Seconds']].forEach(([m,lab])=>{
         const b=el('button','btn alt sm',lab); if(m===allMode){ b.style.borderColor='var(--accent)'; b.style.color='var(--accent2)'; }
         b.onclick=()=>showAll(m); ctrl.appendChild(b); });
       out.appendChild(ctrl);
@@ -1730,20 +1807,21 @@ GAMES.push({
     // spreadsheet: every card in order, one column per system (a divisor at a time)
     const showSheet=()=>{ out.innerHTML='';
       const cards=deck.slice().sort(bySuitRank);
-      const cols=['#','Card','R/B (2)','Element (3)','Suit (4)','Mana (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Mau rule','Lens / Credential'];
+      const cols=['#','Card','R/B (2)','Element (3)','Suit (4)','Pillar (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Pillar lesson','Mau rule','Lens / Credential'];
       let h='<table style="border-collapse:collapse;font-size:11px;min-width:1000px">';
       h+='<thead><tr>'+cols.map(c=>`<th style="position:sticky;top:0;background:var(--panel2);color:#cfd6f0;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${c}</th>`).join('')+'</tr></thead><tbody>';
       cards.forEach((c,i)=>{
-        const e=GD_ELEM[c.element], m=GD_MANA_BY[c.mana], col=c.color==='red'?'#e06b6b':'#c7cde6';
+        const e=GD_ELEM[c.element], p=GD_PILLAR_BY[c.pillar], col=c.color==='red'?'#e06b6b':'#c7cde6';
         const info = c.lens ? c.lens : (c.hero ? '🎮 '+c.hero.t : '');
         const cells=[ i+1,
           `<b style="color:${col}">${c.t}${c.sym||''}</b>`,
           c.color==='red'?'Red':'Black',
           `${e.ic} ${e.name}`,
           SMETA[c.s] ? SMETA[c.s].sym+' '+SMETA[c.s].n : c.s,
-          `${m.ic} ${m.name}`,
+          `${p.ic} ${p.name}`,
           c.d6, c.d10, `${c.bearing} ${gdArrow(c.bearing)}`,
           c.r==='JK'?'★':c.r, c.d20, c.pair, c.sec,
+          `<span style="white-space:normal;display:block;min-width:230px;color:${p.color}">${c.lesson}</span>`,
           `<span style="white-space:normal;display:block;min-width:230px">${c.mau}</span>`,
           `<span style="white-space:normal;display:block;min-width:200px;color:var(--muted)">${info}</span>` ];
         h+=`<tr style="background:${i%2?'#ffffff08':'transparent'}">`+cells.map(v=>`<td style="padding:5px 8px;border-bottom:1px solid #ffffff12;white-space:nowrap;vertical-align:top">${v}</td>`).join('')+'</tr>';
@@ -1918,7 +1996,7 @@ GAMES.push({
 goHome();
 
 /* Dev hatch for headless smoke tests. */
-window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, GD_MANA, gdManaBeats, egResolve, egAiPick, gdBack, vaultFlip, vaultAITurn, GD_ORIENT_USES };
+window.__cw = { makeDeck, shuffle, score5, best7, evalName, cmpScore, faeBeats, mkCard, mkJoker, GAMES, buildGDDeck, GD_MAU, GD_ELEMENTS, gdBeats, GD_PILLARS, GD_PILLAR_LESSONS, egResolve, egAiPick, gdBack, vaultFlip, vaultAITurn, GD_ORIENT_USES };
 </script>
 </body>
 </html>

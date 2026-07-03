@@ -126,8 +126,8 @@ test('GD deck systems partition evenly', ()=>{
   for(let v=1;v<=12;v++) assert(cnt('bearing',v)===5, 'bearing '+v+' ×'+cnt('bearing',v));
   assert(cw.GD_ELEMENTS.length===3, '3 elements');
   cw.GD_ELEMENTS.forEach(e=>assert(cnt('element',e.id)===20, 'element '+e.id+' ×'+cnt('element',e.id)));
-  assert(cw.GD_MANA.length===5, '5 mana colours');
-  cw.GD_MANA.forEach(m=>assert(cnt('mana',m.id)===12, 'mana '+m.id+' ×'+cnt('mana',m.id)));
+  assert(cw.GD_PILLARS.length===5, '5 pillars');
+  cw.GD_PILLARS.forEach(p=>assert(cnt('pillar',p.id)===12, 'pillar '+p.id+' ×'+cnt('pillar',p.id)));
 });
 test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
   const d=cw.buildGDDeck();
@@ -144,12 +144,13 @@ test('element triangle (3): a clean cycle, each beats exactly one', ()=>{
                  assert(E.filter(x=>b(x,a)).length===1, a+' loses to exactly 1');
                  assert(!b(a,a), a+' cannot beat itself'); });
 });
-test('mana pie (5) is a clean pentagram (each beats exactly one enemy)', ()=>{
-  const b=cw.gdManaBeats, M=cw.GD_MANA.map(m=>m.id);
-  assert(M.length===5, '5 mana');
-  M.forEach(a=>{ assert(M.filter(x=>b(a,x)).length===1, a+' beats exactly 1');
-                 assert(M.filter(x=>b(x,a)).length===1, a+' loses to exactly 1');
-                 assert(!b(a,a), a+' cannot beat itself'); });
+test('design pillars (5): ×12 each, one lesson per card, 60 unique + on-pillar', ()=>{
+  const d=cw.buildGDDeck();
+  assert(cw.GD_PILLARS.length===5, '5 pillars');
+  cw.GD_PILLARS.forEach(p=>assert(cw.GD_PILLAR_LESSONS[p.id].length===12, p.id+' needs 12 lessons'));
+  assert(d.every(c=>c.lesson), 'a card is missing its lesson');
+  assert(new Set(d.map(c=>c.lesson)).size===60, 'lessons not 60-unique');
+  d.forEach(c=>assert(cw.GD_PILLAR_LESSONS[c.pillar].includes(c.lesson), c.id+' lesson not from its pillar '+c.pillar));
 });
 test('30 twin-pairs (each key exactly 2 cards) + unique 1-60 seconds', ()=>{
   const d=cw.buildGDDeck();

@@ -30,7 +30,7 @@ and compasses use it). Its divisors are exactly 1, 2, 3, 4, 5, 6, 10, 12, 15,
 | 2 | ×30 | red / black |
 | 3 | ×20 | **elements** — Fire ▸ Earth ▸ Water ▸ Fire (a fast triangle) |
 | 4 | ×15 | suits |
-| 5 | ×12 | **mana colours** (MTG-style WUBRG pentagram) |
+| 5 | ×12 | **design pillars** — Mechanics / Balance / Feel / Theme / Player (each card a one-sentence lesson) |
 | 6 | ×10 | d6 |
 | 10 | ×6 | d10 |
 | 12 | ×5 | 12-point bearing (also a d12 / scatter die) |
@@ -51,11 +51,11 @@ is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 - **Element** (the 3-slot) — Fire, Water, Earth. A fast triangle where each beats
   exactly one and loses to one: **Fire** scorches Earth, **Earth** dams Water,
   **Water** douses Fire (a same-element pairing is a mirror).
-- **Mana colour** (the 5-slot) — White, Blue, Black, Red, Green. Each colour has
-  two allies and two enemies; the directed enemy-star is a clean pentagram, so
-  every colour **beats exactly one** enemy and loses to one (allies neutral):
-  White ▸ Black ▸ Green ▸ Blue ▸ Red ▸ White. Shown as a plain colour so it never
-  reads as an element.
+- **Design pillar** (the 5-slot) — every card belongs to one of five pillars —
+  **⚙️ Mechanics, ⚖️ Balance, ✨ Feel, 🎭 Theme, 🎯 Player** — and carries a
+  **one-sentence lesson** on it. Twelve distinct lessons per pillar → 60 in all.
+  This is the deck's designer-signature axis: shuffle it and you've got a
+  60-card deck of game-design wisdom, sorted five ways.
 - **Bearing** — a 12-point compass / clock direction (doubles as a scatter die).
 - **Twin** — every card's same-rank, same-colour partner (30 pairs → memory games
   and a d30).
@@ -154,7 +154,8 @@ each; highest total wins. *The only game that uses the deck as a measuring
 instrument — pure showcase for the ruler edges.*
 
 **More system hooks** (drop into any game): the **element** triangle settles
-quick clashes and the **mana** pentagram gives deeper five-way match-ups;
+quick clashes; the **pillars** turn the deck into a study aid — draw one for a
+daily design lesson, or a 12-card pillar deck to drill a single skill;
 **twins** power a 30-pair memory/concentration game; **seconds**
 turn the deck into a timer (flip until you hit a called value) or a turn-order
 (low seconds goes first); **red/black** is a coin-flip that's always in hand.
