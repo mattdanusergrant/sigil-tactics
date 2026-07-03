@@ -1356,16 +1356,16 @@ const gdBeats = (a,b) => GD_ELEM_BEATS[a]===b;   // element a beats b (a mirror 
 // --- 5-slot DESIGN PILLARS (×12 each): the deck's designer-signature axis.
 //     Not a combat cycle — five categories, and every card is a one-sentence
 //     lesson on its pillar (12 distinct lessons per pillar → 60 unique). ---
-const GD_PILLARS = [
-  { id:'mechanics', name:'Mechanics', ic:'⚙️', color:'#7c8cff' },
-  { id:'balance',   name:'Balance',   ic:'⚖️', color:'#e0b13a' },
-  { id:'feel',      name:'Feel',      ic:'✨', color:'#e05aa0' },
-  { id:'theme',     name:'Theme',     ic:'🎭', color:'#a07cff' },
-  { id:'player',    name:'Player',    ic:'🎯', color:'#36c2a0' },
+const GD_PILLARS = [                                    // A · B · C · D · E
+  { id:'actions',    name:'Actions',    ic:'🎬', color:'#7c8cff' },
+  { id:'balance',    name:'Balance',    ic:'⚖️', color:'#e0b13a' },
+  { id:'craft',      name:'Craft',      ic:'✨', color:'#e05aa0' },
+  { id:'drama',      name:'Drama',      ic:'🎭', color:'#a07cff' },
+  { id:'experience', name:'Experience', ic:'🎯', color:'#36c2a0' },
 ];
 const GD_PILLAR_BY = Object.fromEntries(GD_PILLARS.map(p=>[p.id,p]));
 const GD_PILLAR_LESSONS = {
-  mechanics:[
+  actions:[
     "A mechanic is a verb; if players can't say what they DO, the design isn't finished.",
     "Your core loop must be fun on the third repetition, not just the first.",
     "Every rule you add is a rule every player must learn — spend that budget wisely.",
@@ -1393,7 +1393,7 @@ const GD_PILLAR_LESSONS = {
     "Perfect symmetry is balanced but often dull; aim for asymmetry with parity.",
     "Data tells you WHAT is broken; players tell you HOW it feels broken.",
   ],
-  feel:[
+  craft:[
     "Game feel is the gap between input and delight — keep it short.",
     "Juice is feedback the player never asked for but instantly loves.",
     "Every action deserves a reaction: a sound, a motion, a number popping.",
@@ -1407,7 +1407,7 @@ const GD_PILLAR_LESSONS = {
     "Make success feel earned and failure feel fair — both are feel, not logic.",
     "If testers fidget with a mechanic during the tutorial, that mechanic feels right.",
   ],
-  theme:[
+  drama:[
     "Theme is the promise on the box; every system should keep it.",
     "Mechanics that fight the fiction confuse players faster than any rule.",
     "A strong theme lets players guess the rules before you explain them.",
@@ -1421,7 +1421,7 @@ const GD_PILLAR_LESSONS = {
     "Theme earns forgiveness: players excuse rough edges that fit the world.",
     "If you can't say the fantasy in one sentence, players won't feel it in ten hours.",
   ],
-  player:[
+  experience:[
     "Design for a specific player, not for everyone — 'everyone' is nobody.",
     "The tutorial is the first level; if it's boring, so is the promise.",
     "Teach one thing at a time, and let the player use it before you teach the next.",
@@ -1566,7 +1566,7 @@ function buildGDDeck(){
   const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // bearing, each ×5
   const sec = gdShuffleSeed([...Array(60)].map((_,i)=>i+1), gdRng(7067));  // unique 1..60 "seconds" stamp
   const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
-  let li=0; const pc={ mechanics:0, balance:0, feel:0, theme:0, player:0 };
+  let li=0; const pc={ actions:0, balance:0, craft:0, drama:0, experience:0 };
   GD_DECK_CACHE = ids.map((c,i)=>{
     const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
     // 30 pairs: the two same-colour suits of each of the 15 ranks share a pair key (its twin)

@@ -30,7 +30,7 @@ and compasses use it). Its divisors are exactly 1, 2, 3, 4, 5, 6, 10, 12, 15,
 | 2 | ×30 | red / black |
 | 3 | ×20 | **elements** — Fire ▸ Earth ▸ Water ▸ Fire (a fast triangle) |
 | 4 | ×15 | suits |
-| 5 | ×12 | **design pillars** — Mechanics / Balance / Feel / Theme / Player (each card a one-sentence lesson) |
+| 5 | ×12 | **design pillars** — Actions / Balance / Craft / Drama / Experience (A–E; each card a one-sentence lesson) |
 | 6 | ×10 | d6 |
 | 10 | ×6 | d10 |
 | 12 | ×5 | 12-point bearing (also a d12 / scatter die) |
@@ -51,8 +51,8 @@ is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 - **Element** (the 3-slot) — Fire, Water, Earth. A fast triangle where each beats
   exactly one and loses to one: **Fire** scorches Earth, **Earth** dams Water,
   **Water** douses Fire (a same-element pairing is a mirror).
-- **Design pillar** (the 5-slot) — every card belongs to one of five pillars —
-  **⚙️ Mechanics, ⚖️ Balance, ✨ Feel, 🎭 Theme, 🎯 Player** — and carries a
+- **Design pillar** (the 5-slot) — every card belongs to one of five A–E pillars —
+  **🎬 Actions, ⚖️ Balance, ✨ Craft, 🎭 Drama, 🎯 Experience** — and carries a
   **one-sentence lesson** on it. Twelve distinct lessons per pillar → 60 in all.
   This is the deck's designer-signature axis: shuffle it and you've got a
   60-card deck of game-design wisdom, sorted five ways.
