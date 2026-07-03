@@ -129,12 +129,12 @@ test('GD deck systems partition evenly', ()=>{
   assert(cw.GD_PILLARS.length===5, '5 pillars');
   cw.GD_PILLARS.forEach(p=>assert(cnt('pillar',p.id)===12, 'pillar '+p.id+' ×'+cnt('pillar',p.id)));
 });
-test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
+test('GD deck: 60 unique Mau rules, 40 lenses on the pips', ()=>{
   const d=cw.buildGDDeck();
   assert(cw.GD_MAU.length===60 && new Set(cw.GD_MAU).size===60, 'mau not 60-unique');
   assert(d.every(c=>c.mau), 'a card is missing its Mau rule');
   assert(d.filter(c=>c.lens).length===40, 'lens count '+d.filter(c=>c.lens).length);
-  assert(d.filter(c=>c.hero).length===20, 'hero count '+d.filter(c=>c.hero).length);
+  assert(d.every(c=>!c.hero), 'no card should carry a shipped credential');
 });
 test('element triangle (3): a clean cycle, each beats exactly one', ()=>{
   const b=cw.gdBeats, E=cw.GD_ELEMENTS.map(e=>e.id);

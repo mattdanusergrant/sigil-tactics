@@ -62,8 +62,7 @@ is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 - **Seconds** — a unique **1–60** stamp: a serial number, and a way to use the
   deck as a minute / second timer or turn-order.
 - **Mau rule** — one of 60 unique house rules (see §4's *Mau Mixer*).
-- **Design lens** (40 pip cards) *or* **shipped-title credential + QR** (the 20
-  courts, jokers, and 1s — draw one, scan, play a real game).
+- **Design lens** — on the 40 pip cards, a probing question to interrogate a design.
 
 ---
 
@@ -172,9 +171,6 @@ no repeats — an endless house-rule generator.*
 ## 5. Print & production notes
 
 - **Print at 100% / actual size**, no "fit to page", or the rulers lose calibration.
-- The QR blocks on the credential cards (courts / jokers / 1s) are **placeholders**
-  in the digital deck — swap in real, scannable codes to each shipped game's URL
-  at print.
 - Keep the **poker index in the corners sacred**; the extra systems ride as a quiet
   icon band so the deck still plays every standard card game.
 - Card stock: standard poker size, blue-core linen finish recommended; the ruler

@@ -1338,7 +1338,7 @@ GAMES.push({
    carries: d6, d20, d10, an element (Fire/Water/Earth), a design pillar with a
    one-sentence lesson, a 12-point bearing, a same-rank/colour twin (30 pairs),
    a 1-60 "seconds" stamp, a Mau rule,
-   and (pips) a design lens or (courts/jokers/ones) a shipped-title credential.
+   and, on the 40 pip cards, a design lens.
    60 is the most-divisible small number, so every system partitions evenly
    (2 red/black · 3 elements · 4 suits · 5 design pillars · 6 d6 · 10 d10 · 12
    bearing · 15 ranks · 20 d20 · 30 twin-pairs · 60 unique/seconds).
@@ -1545,21 +1545,6 @@ const GD_LENSES = [
   "If you cut half the content, which half stays?",
 ];
 
-// --- 20 shipped-title credentials (courts + jokers + ones), each QR-linked ---
-const GD_HEROES = [
-  { t:'Airwolf', slug:'airwolf' }, { t:'Apple Tree Lane', slug:'apple-tree-lane' },
-  { t:'Baduk Blitz', slug:'baduk-blitz' }, { t:'Berm Burner', slug:'berm-burner' },
-  { t:'Bloom Again', slug:'bloom-again' }, { t:'Card Game Workshop', slug:'card-workshop' },
-  { t:'Eat, Monkey, Eat', slug:'eat-monkey-eat' }, { t:'Grand Theft Apples', slug:'grand-theft-apples' },
-  { t:'Groundwork', slug:'groundwork' }, { t:'Honk Beach', slug:'honk-beach' },
-  { t:'Keep Ripping Packs', slug:'keeprippingpacks' }, { t:'Matgo', slug:'matgo' },
-  { t:'Mosslings', slug:'mosslings' }, { t:'Prism Pond', slug:'prism-pond' },
-  { t:'Rolls Per Groove', slug:'rhythm-rpg' }, { t:'Sigil Tactics', slug:'sigil-tactics' },
-  { t:'Split System', slug:'split-system' }, { t:'Switchback TD', slug:'switchback-td' },
-  { t:'Word Pounce', slug:'word-pounce' },
-  { t:'Ronin Survivor', slug:'ronin-survivor', url:'mattdanusergrant.github.io/ronin-survivor/' },
-];
-
 // --- deterministic generator: balanced (even counts) + decorrelated (distinct seeds) ---
 function gdBalanced(vals, total){ const out=[]; for(let i=0;i<total;i++) out.push(vals[i%vals.length]); return out; }
 function gdRng(seed){ return ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
@@ -1581,39 +1566,25 @@ function buildGDDeck(){
   const bear= gdShuffleSeed(gdBalanced(seq12, N), gdRng(5065));            // bearing, each ×5
   const sec = gdShuffleSeed([...Array(60)].map((_,i)=>i+1), gdRng(7067));  // unique 1..60 "seconds" stamp
   const isPip = c => c.kind==='std' && c.r!=='J' && c.r!=='Q' && c.r!=='K';
-  let li=0, hi=0; const pc={ mechanics:0, balance:0, feel:0, theme:0, player:0 };
+  let li=0; const pc={ mechanics:0, balance:0, feel:0, theme:0, player:0 };
   GD_DECK_CACHE = ids.map((c,i)=>{
     const id = c.kind==='std' ? c.r+c.s : c.kind==='joker' ? 'JK'+c.s : '1'+c.s;
     // 30 pairs: the two same-colour suits of each of the 15 ranks share a pair key (its twin)
     const pair = c.r + '·' + (c.color==='red' ? '♥♦' : '♠♣');
     const P = pil[i];                                   // each pillar's 12 cards take its 12 distinct lessons
     const card = { ...c, id, idx:i, d6:d6[i], d20:d20[i], d10:d10[i], element:elem[i], pillar:P, lesson:GD_PILLAR_LESSONS[P][pc[P]++], bearing:bear[i], sec:sec[i], pair, mau:GD_MAU[i] };
-    if(isPip(c)) card.lens = GD_LENSES[li++]; else card.hero = GD_HEROES[hi++];
+    if(isPip(c)) card.lens = GD_LENSES[li++];       // 40 pips carry a design lens; the 20 non-pips do not
     return card;
   });
   return GD_DECK_CACHE;
 }
 
 // --- GD card renderers ---
-function gdHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
-function gdQR(slug){
-  let h=gdHash(slug); const n=9; let cells='';
-  for(let i=0;i<n*n;i++){ h=(h*1103515245+12345)>>>0; const on=(h>>7)&1; cells+=`<div style="width:4px;height:4px;background:${on?'#111':'#fff'}"></div>`; }
-  return `<div title="QR placeholder — real code at print" style="display:grid;grid-template-columns:repeat(${n},4px);padding:3px;background:#fff;border:1px solid #bbb;border-radius:3px">${cells}</div>`;
-}
 function gdArrow(b){ return `<span style="display:inline-block;transform:rotate(${(b%12)*30}deg)">↑</span>`; }
 function gdPip(label,val,arrow){
   return `<div style="text-align:center;background:#f0eee4;border:1px solid #ddd6c2;border-radius:7px;padding:3px 5px;min-width:32px">
      <div style="font-size:14px;font-weight:900;line-height:1;color:#222">${arrow?gdArrow(val):val}</div>
      <div style="font-size:7px;font-weight:800;color:#998">${label}</div></div>`;
-}
-function gdHeroBlock(h){
-  const url = h.url || ('mattdanusergrant.github.io/mustdesigngames/'+h.slug+'/');
-  return `<div style="margin-top:6px;border-top:1px dashed #ccc;padding-top:6px;display:flex;gap:8px;align-items:center">
-     ${gdQR(h.slug)}
-     <div><div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">SHIPPED · PLAYABLE</div>
-       <div style="font-size:12px;font-weight:900;color:#222">${h.t}</div>
-       <div style="font-size:7.5px;color:#2a80c0;word-break:break-all">${url}</div></div></div>`;
 }
 function gdBig(card){
   const e=GD_ELEM[card.element], p=GD_PILLAR_BY[card.pillar], col=card.color==='red'?'#c0392b':'#222';
@@ -1639,8 +1610,7 @@ function gdBig(card){
       <div style="font-size:11px;line-height:1.3;font-weight:600;color:#222">${card.mau}</div>
     </div>
     ${card.lens?`<div style="margin-top:6px"><div style="font-size:8px;font-weight:800;color:#999;letter-spacing:.1em">DESIGN LENS</div>
-      <div style="font-size:10.5px;line-height:1.3;font-style:italic;color:#444">${card.lens}</div></div>`:''}
-    ${card.hero?gdHeroBlock(card.hero):''}`;
+      <div style="font-size:10.5px;line-height:1.3;font-style:italic;color:#444">${card.lens}</div></div>`:''}`;
   return w;
 }
 function gdMini(card){
@@ -1736,7 +1706,7 @@ function vaultAITurn(deck, myScore, oppScore){
 GAMES.push({
   id:'gddeck', title:'Game Design Deck', players:'reference', tag:'60-card multi-tool · printable',
   chips:[{k:'custom',t:'60 cards'},{k:'custom',t:'dice+elements'}],
-  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, an element (Fire/Water/Earth), a design pillar with a one-sentence lesson, a 12-point bearing, a same-colour twin (30 pairs), a unique 1-60 seconds stamp, a Mau rule, and a design lens (pips) or shipped-title credential (courts/jokers/ones). Draw one, browse all 60, or print the reference sheet.',
+  blurb:'The designer\'s deck: 52 + 4 suited jokers + 4 aces-low = 60 cards, each carrying a d6/d20/d10, an element (Fire/Water/Earth), a design pillar with a one-sentence lesson, a 12-point bearing, a same-colour twin (30 pairs), a unique 1-60 seconds stamp, a Mau rule, and a design lens on the 40 pip cards. Draw one, browse all 60, or print the reference sheet.',
   mount(root){
     const deck=buildGDDeck();
     // even-partition proof (computed, not asserted in prose)
@@ -1807,12 +1777,12 @@ GAMES.push({
     // spreadsheet: every card in order, one column per system (a divisor at a time)
     const showSheet=()=>{ out.innerHTML='';
       const cards=deck.slice().sort(bySuitRank);
-      const cols=['#','Card','R/B (2)','Element (3)','Suit (4)','Pillar (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Pillar lesson','Mau rule','Lens / Credential'];
+      const cols=['#','Card','R/B (2)','Element (3)','Suit (4)','Pillar (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Pillar lesson','Mau rule','Design lens'];
       let h='<table style="border-collapse:collapse;font-size:11px;min-width:1000px">';
       h+='<thead><tr>'+cols.map(c=>`<th style="position:sticky;top:0;background:var(--panel2);color:#cfd6f0;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${c}</th>`).join('')+'</tr></thead><tbody>';
       cards.forEach((c,i)=>{
         const e=GD_ELEM[c.element], p=GD_PILLAR_BY[c.pillar], col=c.color==='red'?'#e06b6b':'#c7cde6';
-        const info = c.lens ? c.lens : (c.hero ? '🎮 '+c.hero.t : '');
+        const info = c.lens || '';
         const cells=[ i+1,
           `<b style="color:${col}">${c.t}${c.sym||''}</b>`,
           c.color==='red'?'Red':'Black',
