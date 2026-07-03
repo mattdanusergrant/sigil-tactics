@@ -1687,12 +1687,12 @@ function gdBack(scale){
   // each edge carries a bold counter value + its unit: top 4 · right 3 · bottom 2 · left 1.
   // Rotate a card so the number you want sits at the top → each card is a 1–4 counter (5 cards = 20 life).
   const edgeTag=(css,num,unit)=>`<div style="position:absolute;${css};color:${gold};line-height:1;white-space:nowrap">`+
-    `<span style="font-size:${z(14)}px;font-weight:900">${num}</span>`+
-    `<span style="font-size:${z(7)}px;font-weight:700;letter-spacing:.12em;margin-left:${z(3)}px;opacity:.75">${unit}</span></div>`;
-  t+=edgeTag(`top:${z(21)}px;left:0;right:0;text-align:center`,4,'MM');
-  t+=edgeTag(`bottom:${z(21)}px;left:0;right:0;text-align:center`,2,'CM');
-  t+=edgeTag(`right:${z(18)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'IN');
-  t+=edgeTag(`left:${z(18)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PC');
+    `<span style="font-size:${z(30)}px;font-weight:900">${num}</span>`+
+    `<span style="font-size:${z(7)}px;font-weight:700;letter-spacing:.12em;margin-left:${z(3)}px;opacity:.7;vertical-align:top">${unit}</span></div>`;
+  t+=edgeTag(`top:${z(22)}px;left:0;right:0;text-align:center`,4,'MM');
+  t+=edgeTag(`bottom:${z(22)}px;left:0;right:0;text-align:center`,2,'CM');
+  t+=edgeTag(`right:${z(20)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'IN');
+  t+=edgeTag(`left:${z(20)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PC');
   // 12-point compass rose (SVG) + N arrow, centred
   const cx=W/2, cy=H*0.44, R=z(46); let rose='';
   for(let k=0;k<12;k++){ const ang=k*30*Math.PI/180, x1=cx+Math.sin(ang)*(R-z(6)), y1=cy-Math.cos(ang)*(R-z(6)), x2=cx+Math.sin(ang)*R, y2=cy-Math.cos(ang)*R;
