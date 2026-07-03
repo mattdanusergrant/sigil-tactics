@@ -1580,7 +1580,16 @@ function buildGDDeck(){
 
 // --- per-suit ink colour for card faces (customisable in the Card Customizer, persisted) ---
 const GD_INK_KEY='gd-suit-ink-v1';
-const GD_INK_DEFAULT={ S:'#222222', C:'#222222', H:'#c0392b', D:'#c0392b' };  // classic: ♠♣ dark, ♥♦ red
+const GD_INK_DEFAULT={ S:'#1c1c1c', C:'#1e7d34', H:'#c62828', D:'#1565c0' };  // ships as the print-tuned four-colour deck
+// naive (uncalibrated) RGB→CMYK, a starting reference for a printer — confirm against their ICC profile
+function gdHexToCmyk(hex){
+  hex=(hex||'').replace('#',''); if(hex.length===3) hex=hex.split('').map(c=>c+c).join('');
+  const r=parseInt(hex.slice(0,2),16)/255, g=parseInt(hex.slice(2,4),16)/255, b=parseInt(hex.slice(4,6),16)/255;
+  if([r,g,b].some(v=>isNaN(v))) return 'CMYK —';
+  const k=1-Math.max(r,g,b); if(k>=0.999) return 'C0 M0 Y0 K100';
+  const c=Math.round((1-r-k)/(1-k)*100), m=Math.round((1-g-k)/(1-k)*100), y=Math.round((1-b-k)/(1-k)*100);
+  return `C${c} M${m} Y${y} K${Math.round(k*100)}`;
+}
 const GD_INK_PRESETS={
   'Classic':       { S:'#222222', C:'#222222', H:'#c0392b', D:'#c0392b' },
   'Four-Colour':   { S:'#1c1c1c', C:'#1e7d34', H:'#c62828', D:'#1565c0' },  // print-tuned black/green/red/blue
@@ -1984,7 +1993,7 @@ GAMES.push({
   mount(root){
     const SM={ S:{sym:'♠',n:'Spades'}, H:{sym:'♥',n:'Hearts'}, D:{sym:'♦',n:'Diamonds'}, C:{sym:'♣',n:'Clubs'} };
     const PAIRS=[['S','C','Pair 1 · ♠ + ♣'],['H','D','Pair 2 · ♥ + ♦']];
-    const inputs={}, hexes={}, prevs={};
+    const inputs={}, hexes={}, cmyks={}, prevs={};
     function inkCard(s){
       const m=SM[s], ink=GD_SUIT_INK[s];
       const d=el('div'); d.style.cssText='width:84px;height:118px;background:#fbfaf5;border-radius:9px;position:relative;box-shadow:0 2px 7px #0007;border:1px solid #ded9c8;flex:0 0 auto';
@@ -1995,6 +2004,7 @@ GAMES.push({
     }
     function refresh(){ ['S','H','D','C'].forEach(s=>{
       if(hexes[s]) hexes[s].textContent=GD_SUIT_INK[s];
+      if(cmyks[s]) cmyks[s].textContent=gdHexToCmyk(GD_SUIT_INK[s]);
       if(prevs[s]){ prevs[s].innerHTML=''; prevs[s].appendChild(inkCard(s)); } }); }
     function applyPreset(name){ const p=GD_INK_PRESETS[name]; if(!p) return;
       Object.assign(GD_SUIT_INK, p);
@@ -2021,6 +2031,7 @@ GAMES.push({
         inp.oninput=()=>{ GD_SUIT_INK[s]=inp.value; refresh(); };
         inputs[s]=inp; cell.appendChild(inp);
         const hex=el('div','muted',GD_SUIT_INK[s]); hex.style.fontVariant='tabular-nums'; hexes[s]=hex; cell.appendChild(hex);
+        const cmyk=el('div','muted',gdHexToCmyk(GD_SUIT_INK[s])); cmyk.style.cssText='font-size:10px;opacity:.85;font-variant:tabular-nums'; cmyks[s]=cmyk; cell.appendChild(cmyk);
         row.appendChild(cell);
       });
       box.appendChild(row);
@@ -2030,10 +2041,10 @@ GAMES.push({
 
     const arow=el('div','row'); arow.style.marginTop='16px';
     const save=el('button','btn good','💾 Save for the whole deck'); save.onclick=()=>{ gdSaveInk(); toast('Suit colours saved ✓'); };
-    const reset=el('button','btn alt','Reset to Classic'); reset.onclick=()=>applyPreset('Classic');
+    const reset=el('button','btn alt','Reset to default (Four-Colour)'); reset.onclick=()=>applyPreset('Four-Colour');
     arow.appendChild(save); arow.appendChild(reset);
-    arow.appendChild(el('span','muted','Then open Game Design Deck → Draw / Browse to see them applied.'));
     root.appendChild(arow);
+    root.appendChild(el('p','muted','CMYK values are an <b>uncalibrated</b> RGB→CMYK reference for your print shop — confirm against their ICC profile before proofing. The deck now ships in Four-Colour by default.'));
   }
 });
 
