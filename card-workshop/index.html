@@ -1693,7 +1693,7 @@ GAMES.push({
     const showDraw=()=>{ const c=deck[Math.floor(Math.random()*deck.length)];
       out.innerHTML=''; const wrap=el('div','center'); wrap.appendChild(gdBig(c)); out.appendChild(wrap); };
     // full-size browse, organised into labelled groups (default: by suit, in rank order)
-    const RORD=['1','A','2','3','4','5','6','7','8','9','10','J','Q','K','JK'];
+    const RORD=['1','2','3','4','5','6','7','8','9','10','J','Q','K','A','JK']; // A high (after K), Joker last
     const SORD=['S','H','D','C'], SMETA={S:{sym:'♠',n:'Spades'},H:{sym:'♥',n:'Hearts'},D:{sym:'♦',n:'Diamonds'},C:{sym:'♣',n:'Clubs'}};
     const byRankSuit=(a,b)=>(RORD.indexOf(a.r)-RORD.indexOf(b.r))||(SORD.indexOf(a.s)-SORD.indexOf(b.s));
     const bySuitRank=(a,b)=>(SORD.indexOf(a.s)-SORD.indexOf(b.s))||(RORD.indexOf(a.r)-RORD.indexOf(b.r));
