@@ -1659,49 +1659,51 @@ const GD_ORIENT_USES = [
   "Rotate to select a ruler: bring mm / inch / cm / pica to whichever edge you're measuring against.",
 ];
 function gdBack(scale){
-  const W=Math.round(196*(scale||1)), H=Math.round(274*(scale||1)), P=Math.round(9*(scale||1));
+  const S=scale||1, z=x=>Math.round(x*S);                // scale EVERYTHING (size, ticks, labels) by S
+  const W=z(196), H=z(274), P=z(9);
   const gold='#c9b26b', ink='#9fb0e0';
-  const wrap=el('div'); wrap.style.cssText=`position:relative;width:${W}px;height:${H}px;border-radius:12px;
-    background:radial-gradient(circle at 50% 43%, #22326e, #0c1230);border:2px solid ${gold};box-shadow:0 8px 26px #0009;overflow:hidden;flex:0 0 auto`;
+  const wrap=el('div'); wrap.style.cssText=`position:relative;width:${W}px;height:${H}px;border-radius:${z(12)}px;
+    background:radial-gradient(circle at 50% 43%, #22326e, #0c1230);border:${Math.max(2,z(2))}px solid ${gold};box-shadow:0 8px 26px #0009;overflow:hidden;flex:0 0 auto`;
   let t='';
-  const tick=(css,len,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.7'}"></div>`;
-  const lab=(css,txt)=>`<div style="position:absolute;${css};font-size:7px;color:${gold};font-weight:700">${txt}</div>`;
+  const tw=Math.max(1,z(1));
+  const tick=(css,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.7'}"></div>`;
+  const lab=(css,txt)=>`<div style="position:absolute;${css};font-size:${z(7)}px;color:${gold};font-weight:700;line-height:1">${txt}</div>`;
   // TOP — millimetres 0..88
   for(let mm=0;mm<=88;mm++){ const x=P+mm*(W-2*P)/88, maj=mm%10===0, med=mm%5===0;
-    t+=tick(`top:0;left:${x}px;width:1px;height:${maj?12:med?8:5}px`,0,maj);
-    if(maj) t+=lab(`top:13px;left:${x-3}px`,mm); }
-  t+=lab(`top:23px;left:${P}px;letter-spacing:.12em`,'MM ▸');
+    t+=tick(`top:0;left:${x}px;width:${tw}px;height:${z(maj?12:med?8:5)}px`,maj);
+    if(maj) t+=lab(`top:${z(13)}px;left:${x-z(3)}px`,mm); }
+  t+=lab(`top:${z(23)}px;left:${P}px;letter-spacing:.12em`,'MM ▸');
   // RIGHT — inches 0..3.5 (quarter subticks)
   for(let q=0;q<=14;q++){ const y=P+q*(H-2*P)/14, maj=q%4===0;
-    t+=tick(`right:0;top:${y}px;height:1px;width:${maj?12:6}px`,0,maj);
-    if(maj) t+=lab(`right:14px;top:${y-3}px`,q/4); }
+    t+=tick(`right:0;top:${y}px;height:${tw}px;width:${z(maj?12:6)}px`,maj);
+    if(maj) t+=lab(`right:${z(14)}px;top:${y-z(3)}px`,q/4); }
   t+=lab(`right:${P}px;bottom:${P}px;letter-spacing:.12em;transform:rotate(90deg);transform-origin:right bottom`,'IN ▸');
   // BOTTOM — centimetres 0..8 (half-cm subticks)
   for(let h=0;h<=16;h++){ const x=P+h*(W-2*P)/16, maj=h%2===0;
-    t+=tick(`bottom:0;left:${x}px;width:1px;height:${maj?12:7}px`,0,maj);
-    if(maj) t+=lab(`bottom:13px;left:${x-2}px`,h/2); }
-  t+=lab(`bottom:23px;left:${P}px;letter-spacing:.12em`,'CM ▸');
+    t+=tick(`bottom:0;left:${x}px;width:${tw}px;height:${z(maj?12:7)}px`,maj);
+    if(maj) t+=lab(`bottom:${z(13)}px;left:${x-z(2)}px`,h/2); }
+  t+=lab(`bottom:${z(23)}px;left:${P}px;letter-spacing:.12em`,'CM ▸');
   // LEFT — picas 0..21 (typographer's scale; 6 pica = 1 inch)
   for(let pc=0;pc<=21;pc++){ const y=P+pc*(H-2*P)/21, maj=pc%6===0;
-    t+=tick(`left:0;top:${y}px;height:1px;width:${maj?12:6}px`,0,maj);
-    if(maj) t+=lab(`left:14px;top:${y-3}px`,pc); }
+    t+=tick(`left:0;top:${y}px;height:${tw}px;width:${z(maj?12:6)}px`,maj);
+    if(maj) t+=lab(`left:${z(14)}px;top:${y-z(3)}px`,pc); }
   t+=lab(`left:${P}px;top:${P}px;letter-spacing:.12em`,'PICA');
   // corner d4 selectors ①②③④ (clockwise from top-left)
-  const cn=['①','②','③','④'], pos=[`top:20px;left:20px`,`top:20px;right:20px`,`bottom:20px;right:20px`,`bottom:20px;left:20px`];
-  cn.forEach((c,i)=>t+=`<div style="position:absolute;${pos[i]};color:${gold};font-size:14px">${c}</div>`);
+  const cn=['①','②','③','④'], m=z(20), pos=[`top:${m}px;left:${m}px`,`top:${m}px;right:${m}px`,`bottom:${m}px;right:${m}px`,`bottom:${m}px;left:${m}px`];
+  cn.forEach((c,i)=>t+=`<div style="position:absolute;${pos[i]};color:${gold};font-size:${z(14)}px">${c}</div>`);
   // 12-point compass rose (SVG) + N arrow, centred
-  const cx=W/2, cy=H*0.44, R=Math.round(46*(scale||1)); let rose='';
-  for(let k=0;k<12;k++){ const ang=k*30*Math.PI/180, x1=cx+Math.sin(ang)*(R-6), y1=cy-Math.cos(ang)*(R-6), x2=cx+Math.sin(ang)*R, y2=cy-Math.cos(ang)*R;
-    rose+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${gold}" stroke-width="${k%3===0?2:1}"/>`; }
+  const cx=W/2, cy=H*0.44, R=z(46); let rose='';
+  for(let k=0;k<12;k++){ const ang=k*30*Math.PI/180, x1=cx+Math.sin(ang)*(R-z(6)), y1=cy-Math.cos(ang)*(R-z(6)), x2=cx+Math.sin(ang)*R, y2=cy-Math.cos(ang)*R;
+    rose+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${gold}" stroke-width="${(k%3===0?2:1)*Math.max(1,S*0.7)}"/>`; }
   const svg=`<svg width="${W}" height="${H}" style="position:absolute;inset:0" viewBox="0 0 ${W} ${H}">
-     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-opacity=".5"/>
+     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-opacity=".5" stroke-width="${Math.max(1,S*0.7)}"/>
      ${rose}
-     <polygon points="${cx},${cy-R-2} ${cx-6},${cy-R+12} ${cx+6},${cy-R+12}" fill="${gold}"/>
-     <circle cx="${cx}" cy="${cy}" r="3" fill="${gold}"/></svg>`;
+     <polygon points="${cx},${cy-R-z(2)} ${cx-z(6)},${cy-R+z(12)} ${cx+z(6)},${cy-R+z(12)}" fill="${gold}"/>
+     <circle cx="${cx}" cy="${cy}" r="${z(3)}" fill="${gold}"/></svg>`;
   const center=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
-     <div style="position:absolute;top:${Math.round(H*0.14)}px;font-size:${Math.round(9*(scale||1))}px;letter-spacing:.26em;color:${gold};font-weight:800">GAME·DESIGN·DECK</div>
-     <div style="position:absolute;top:${Math.round(H*0.19)}px;font-size:8px;color:${ink}">▲ UP</div>
-     <div style="position:absolute;bottom:${Math.round(H*0.2)}px;font-size:7px;color:${ink};letter-spacing:.08em">rotate to track · 12 bearings</div></div>`;
+     <div style="position:absolute;top:${Math.round(H*0.14)}px;font-size:${z(9)}px;letter-spacing:.26em;color:${gold};font-weight:800">GAME·DESIGN·DECK</div>
+     <div style="position:absolute;top:${Math.round(H*0.19)}px;font-size:${z(8)}px;color:${ink}">▲ UP</div>
+     <div style="position:absolute;bottom:${Math.round(H*0.2)}px;font-size:${z(7)}px;color:${ink};letter-spacing:.08em">rotate to track · 12 bearings</div></div>`;
   wrap.innerHTML = svg + t + center;
   return wrap;
 }
@@ -1825,7 +1827,9 @@ GAMES.push({
       out.appendChild(wrap);
     };
     const showBack=()=>{ out.innerHTML='';
-      const w=el('div','center'); w.appendChild(gdBack(1));
+      const vw=window.innerWidth||900, vh=window.innerHeight||800;
+      const scale=Math.max(2.4, Math.min((vw-56)/196, (vh-240)/274, 5));   // as big as fits; min ~2.4× the old size
+      const w=el('div','center'); w.appendChild(gdBack(scale));
       w.appendChild(el('div','muted','Prints true at 63.5 × 88.9 mm (2.5 × 3.5 in) — print at 100% / actual size. On-screen ticks are representative.'));
       const leg=el('div'); leg.style.cssText='max-width:520px;margin:12px auto 0;text-align:left';
       leg.innerHTML='<div class="h2" style="color:#cfd6f0">Orientation tracks information — five ways</div>'+
