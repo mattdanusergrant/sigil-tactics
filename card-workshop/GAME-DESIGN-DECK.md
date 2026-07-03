@@ -28,9 +28,9 @@ and compasses use it). Its divisors are exactly 1, 2, 3, 4, 5, 6, 10, 12, 15,
 | `d` | each appears | System |
 |---:|---:|---|
 | 2 | ×30 | red / black |
-| 3 | ×20 | **rock-paper-scissors** (fast tiebreak / initiative) |
+| 3 | ×20 | **elements** — Fire ▸ Earth ▸ Water ▸ Fire (a fast triangle) |
 | 4 | ×15 | suits |
-| 5 | ×12 | **colour pie** (MTG-style WUBRG) |
+| 5 | ×12 | **mana colours** (MTG-style WUBRG pentagram) |
 | 6 | ×10 | d6 |
 | 10 | ×6 | d10 |
 | 12 | ×5 | 12-point bearing (also a d12 / scatter die) |
@@ -48,12 +48,14 @@ is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
 **Per-card contents**
 - **Poker index** (rank + suit) — the card still shuffles into any normal game.
 - **d6, d20, d10** — the randomiser core.
-- **Colour** on the MTG-style pie — White, Blue, Black, Red, Green. Each colour
-  has two allies and two enemies; the directed enemy-star is a clean pentagram,
-  so every colour **beats exactly one** enemy and loses to one (allies are
-  neutral): White ▸ Black ▸ Green ▸ Blue ▸ Red ▸ White.
-- **RPS throw** — Rock ▸ Scissors ▸ Paper ▸ Rock. A fast, three-way tiebreak or
-  initiative cycle, independent of the colour pie.
+- **Element** (the 3-slot) — Fire, Water, Earth. A fast triangle where each beats
+  exactly one and loses to one: **Fire** scorches Earth, **Earth** dams Water,
+  **Water** douses Fire (a same-element pairing is a mirror).
+- **Mana colour** (the 5-slot) — White, Blue, Black, Red, Green. Each colour has
+  two allies and two enemies; the directed enemy-star is a clean pentagram, so
+  every colour **beats exactly one** enemy and loses to one (allies neutral):
+  White ▸ Black ▸ Green ▸ Blue ▸ Red ▸ White. Shown as a plain colour so it never
+  reads as an element.
 - **Bearing** — a 12-point compass / clock direction (doubles as a scatter die).
 - **Twin** — every card's same-rank, same-colour partner (30 pairs → memory games
   and a d30).
@@ -96,8 +98,8 @@ state* without extra components:
    pip (①–④) now at top-left. One card tracks a value 0–3, a turn phase, or a
    "tapped" level.
 2. **Upright vs Reversed.** The ▲UP mark gives every card two readings — e.g. a
-   lens question and its inverse, a colour's *allied* vs *enemy* mode, or a
-   scoring value that halves when reversed (tarot-style).
+   lens question and its inverse, an element's two modes, or a scoring value that
+   halves when reversed (tarot-style).
 3. **The bearing points.** Lay a card so its arrow aims at the player, pile, or
    number it targets — a physical "this affects *you*" pointer.
 4. **The rose is a dial.** Spin the back's 12-point rose to log a 1–12 value: the
@@ -111,12 +113,12 @@ state* without extra components:
 
 Each names the systems it leans on. **★ = playable now in the Card Game Workshop.**
 
-### ★ Elemental Gambit — 1v1 duel (colour pie + d6)
-Twenty life each. Both reveal a card. If your **colour beats** the opponent's
-enemy-colour (the MTG-style pie), you deal its **d6**; an ally or mirror match-up
-is settled by the **d6 gap** (higher wins the difference; a tie deals nothing).
+### ★ Elemental Gambit — 1v1 duel (element triangle + d6)
+Twenty life each. Both reveal a card. If your **element beats** the opponent's
+(Fire ▸ Earth ▸ Water ▸ Fire), you deal its **d6**; a same-element **mirror** is
+settled by the **d6 gap** (higher wins the difference; a tie deals nothing).
 Draw back up to five. First to drop the other to **0 life** wins. *The clean
-showcase for the colour wheel.*
+showcase for the element triangle — two of three match-ups are decisive.*
 
 ### ★ Vault Run — 1v1 press-your-luck (dice + bearing)
 Flip cards to pile up **loot** — each adds its **d6**. A flip only **busts**
@@ -151,8 +153,9 @@ the **d20** of the thrown card **minus the error in cm** (min 0). Deal 3 throws
 each; highest total wins. *The only game that uses the deck as a measuring
 instrument — pure showcase for the ruler edges.*
 
-**More system hooks** (drop into any game): **RPS** settles ties or initiative
-in one reveal; **twins** power a 30-pair memory/concentration game; **seconds**
+**More system hooks** (drop into any game): the **element** triangle settles
+quick clashes and the **mana** pentagram gives deeper five-way match-ups;
+**twins** power a 30-pair memory/concentration game; **seconds**
 turn the deck into a timer (flip until you hit a called value) or a turn-order
 (low seconds goes first); **red/black** is a coin-flip that's always in hand.
 

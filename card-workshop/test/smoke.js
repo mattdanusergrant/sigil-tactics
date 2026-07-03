@@ -124,7 +124,10 @@ test('GD deck systems partition evenly', ()=>{
   for(let v=1;v<=20;v++) assert(cnt('d20',v)===3, 'd20 '+v+' ×'+cnt('d20',v));
   for(let v=0;v<=9;v++) assert(cnt('d10',v)===6, 'd10 '+v+' ×'+cnt('d10',v));
   for(let v=1;v<=12;v++) assert(cnt('bearing',v)===5, 'bearing '+v+' ×'+cnt('bearing',v));
-  cw.GD_ELEMENTS.forEach(e=>assert(cnt('element',e.id)===12, 'element '+e.id+' ×'+cnt('element',e.id)));
+  assert(cw.GD_ELEMENTS.length===3, '3 elements');
+  cw.GD_ELEMENTS.forEach(e=>assert(cnt('element',e.id)===20, 'element '+e.id+' ×'+cnt('element',e.id)));
+  assert(cw.GD_MANA.length===5, '5 mana colours');
+  cw.GD_MANA.forEach(m=>assert(cnt('mana',m.id)===12, 'mana '+m.id+' ×'+cnt('mana',m.id)));
 });
 test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
   const d=cw.buildGDDeck();
@@ -133,19 +136,20 @@ test('GD deck: 60 unique Mau rules, 40 lenses + 20 credentials', ()=>{
   assert(d.filter(c=>c.lens).length===40, 'lens count '+d.filter(c=>c.lens).length);
   assert(d.filter(c=>c.hero).length===20, 'hero count '+d.filter(c=>c.hero).length);
 });
-test('colour pie is a clean pentagram (each beats exactly one enemy)', ()=>{
+test('element triangle (3): a clean cycle, each beats exactly one', ()=>{
   const b=cw.gdBeats, E=cw.GD_ELEMENTS.map(e=>e.id);
-  assert(E.length===5, '5 colours');
-  E.forEach(a=>{ assert(E.filter(x=>b(a,x)).length===1, a+' should beat exactly 1');
-                 assert(E.filter(x=>b(x,a)).length===1, a+' should lose to exactly 1');
+  assert(E.length===3, '3 elements');
+  assert(b('fire','earth')&&b('earth','water')&&b('water','fire'), 'cycle');
+  E.forEach(a=>{ assert(E.filter(x=>b(a,x)).length===1, a+' beats exactly 1');
+                 assert(E.filter(x=>b(x,a)).length===1, a+' loses to exactly 1');
                  assert(!b(a,a), a+' cannot beat itself'); });
 });
-test('RPS 3-slot: ×20 each + a proper cycle', ()=>{
-  const d=cw.buildGDDeck(), cnt=v=>d.filter(c=>c.rps===v).length;
-  cw.GD_RPS.forEach(r=>assert(cnt(r.id)===20, 'rps '+r.id+' ×'+cnt(r.id)));
-  const rb=cw.gdRpsBeats;
-  assert(rb('rock','scissors')&&rb('scissors','paper')&&rb('paper','rock'), 'cycle');
-  assert(!rb('rock','paper')&&!rb('rock','rock'), 'no false beats');
+test('mana pie (5) is a clean pentagram (each beats exactly one enemy)', ()=>{
+  const b=cw.gdManaBeats, M=cw.GD_MANA.map(m=>m.id);
+  assert(M.length===5, '5 mana');
+  M.forEach(a=>{ assert(M.filter(x=>b(a,x)).length===1, a+' beats exactly 1');
+                 assert(M.filter(x=>b(x,a)).length===1, a+' loses to exactly 1');
+                 assert(!b(a,a), a+' cannot beat itself'); });
 });
 test('30 twin-pairs (each key exactly 2 cards) + unique 1-60 seconds', ()=>{
   const d=cw.buildGDDeck();
