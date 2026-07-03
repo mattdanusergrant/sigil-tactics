@@ -147,6 +147,7 @@ test('element triangle (3): a clean cycle, each beats exactly one', ()=>{
 test('design pillars (5): ×12 each, one lesson per card, 60 unique + on-pillar', ()=>{
   const d=cw.buildGDDeck();
   assert(cw.GD_PILLARS.length===5, '5 pillars');
+  cw.GD_PILLARS.forEach((p,i)=>{ assert(p.letter==='ABCDE'[i], 'pillar '+i+' letter'); assert(p.n===i+1, 'pillar '+i+' number'); });
   cw.GD_PILLARS.forEach(p=>assert(cw.GD_PILLAR_LESSONS[p.id].length===12, p.id+' needs 12 lessons'));
   assert(d.every(c=>c.lesson), 'a card is missing its lesson');
   assert(new Set(d.map(c=>c.lesson)).size===60, 'lessons not 60-unique');

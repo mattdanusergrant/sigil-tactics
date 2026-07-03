@@ -52,8 +52,9 @@ is 12-point, not 8-way, and why the deck runs 15 ranks, not the standard 13.)
   exactly one and loses to one: **Fire** scorches Earth, **Earth** dams Water,
   **Water** douses Fire (a same-element pairing is a mirror).
 - **Design pillar** (the 5-slot) — every card belongs to one of five A–E pillars —
-  **🎬 Actions, ⚖️ Balance, ✨ Craft, 🎭 Drama, 🎯 Experience** — and carries a
-  **one-sentence lesson** on it. Twelve distinct lessons per pillar → 60 in all.
+  **A 🎬 Actions, B ⚖️ Balance, C ✨ Craft, D 🎭 Drama, E 🎯 Experience** — and
+  carries a **one-sentence lesson** on it. The letters are ordinal (**A–E = 1–5**),
+  so the pillar also doubles as a **d5**. Twelve distinct lessons per pillar → 60.
   This is the deck's designer-signature axis: shuffle it and you've got a
   60-card deck of game-design wisdom, sorted five ways.
 - **Bearing** — a 12-point compass / clock direction (doubles as a scatter die).

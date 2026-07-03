@@ -1340,8 +1340,8 @@ GAMES.push({
    a 1-60 "seconds" stamp, a Mau rule,
    and, on the 40 pip cards, a design lens.
    60 is the most-divisible small number, so every system partitions evenly
-   (2 red/black · 3 elements · 4 suits · 5 design pillars · 6 d6 · 10 d10 · 12
-   bearing · 15 ranks · 20 d20 · 30 twin-pairs · 60 unique/seconds).
+   (2 red/black · 3 elements · 4 suits · 5 design pillars A–E=1–5 · 6 d6 · 10 d10
+   · 12 bearing · 15 ranks · 20 d20 · 30 twin-pairs · 60 unique/seconds).
    ============================================================ */
 // --- 3-slot ELEMENTS (×20 each): a fast triangle — Fire ▸ Earth ▸ Water ▸ Fire ---
 const GD_ELEMENTS = [
@@ -1356,12 +1356,12 @@ const gdBeats = (a,b) => GD_ELEM_BEATS[a]===b;   // element a beats b (a mirror 
 // --- 5-slot DESIGN PILLARS (×12 each): the deck's designer-signature axis.
 //     Not a combat cycle — five categories, and every card is a one-sentence
 //     lesson on its pillar (12 distinct lessons per pillar → 60 unique). ---
-const GD_PILLARS = [                                    // A · B · C · D · E
-  { id:'actions',    name:'Actions',    ic:'🎬', color:'#7c8cff' },
-  { id:'balance',    name:'Balance',    ic:'⚖️', color:'#e0b13a' },
-  { id:'craft',      name:'Craft',      ic:'✨', color:'#e05aa0' },
-  { id:'drama',      name:'Drama',      ic:'🎭', color:'#a07cff' },
-  { id:'experience', name:'Experience', ic:'🎯', color:'#36c2a0' },
+const GD_PILLARS = [                                    // the 5-slot also reads as an ordinal: A·B·C·D·E = 1·2·3·4·5 (a d5)
+  { id:'actions',    letter:'A', n:1, name:'Actions',    ic:'🎬', color:'#7c8cff' },
+  { id:'balance',    letter:'B', n:2, name:'Balance',    ic:'⚖️', color:'#e0b13a' },
+  { id:'craft',      letter:'C', n:3, name:'Craft',      ic:'✨', color:'#e05aa0' },
+  { id:'drama',      letter:'D', n:4, name:'Drama',      ic:'🎭', color:'#a07cff' },
+  { id:'experience', letter:'E', n:5, name:'Experience', ic:'🎯', color:'#36c2a0' },
 ];
 const GD_PILLAR_BY = Object.fromEntries(GD_PILLARS.map(p=>[p.id,p]));
 const GD_PILLAR_LESSONS = {
@@ -1597,12 +1597,12 @@ function gdBig(card){
     </div>
     ${kind?`<div style="font-size:8.5px;font-weight:800;color:#8a6d1f;letter-spacing:.08em;margin-top:1px">${kind}</div>`:''}
     <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:9px 0 6px">
-      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}${gdPip('pillar',p.ic)}
+      ${gdPip('d6',card.d6)}${gdPip('d20',card.d20)}${gdPip('d10',card.d10)}${gdPip('bearing',card.bearing,true)}${gdPip('A–E',p.letter)}
     </div>
     <div style="display:flex;justify-content:center;gap:10px;font-size:8px;color:#8a8676;margin-bottom:6px">
       <span>⏱ ${card.sec}s / 60</span><span>twin ${card.pair}</span></div>
     <div style="background:#f2f0e6;border-radius:8px;padding:6px 8px;margin-bottom:6px">
-      <div style="font-size:8px;font-weight:800;color:${p.color};letter-spacing:.1em">${p.ic} ${p.name.toUpperCase()} · PILLAR</div>
+      <div style="font-size:8px;font-weight:800;color:${p.color};letter-spacing:.1em">${p.ic} ${p.letter} · ${p.name.toUpperCase()} · PILLAR ${p.n}/5</div>
       <div style="font-size:10.5px;line-height:1.3;color:#333">${card.lesson}</div>
     </div>
     <div style="border-top:1px dashed #ccc;padding-top:6px">
@@ -1618,7 +1618,7 @@ function gdMini(card){
   const d=el('div'); d.style.cssText='width:70px;height:98px;background:#fbfaf5;border-radius:7px;position:relative;box-shadow:0 2px 5px #0006;flex:0 0 auto;cursor:pointer;overflow:hidden;border:1px solid #ded9c8';
   d.innerHTML=`
     <div style="position:absolute;top:3px;left:5px;font-weight:900;font-size:13px;color:${col};line-height:1">${card.t}<div style="font-size:11px">${card.sym||''}</div></div>
-    <div style="position:absolute;top:3px;right:4px;font-size:11px">${GD_PILLAR_BY[card.pillar].ic}</div>
+    <div style="position:absolute;top:3px;right:4px;font-size:11px;font-weight:900;color:${GD_PILLAR_BY[card.pillar].color}">${GD_PILLAR_BY[card.pillar].letter}</div>
     <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:${e.color}">${e.ic}</div>
     <div style="position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:4px;font-size:7.5px;font-weight:800;color:#555">
       <span>⚅${card.d6}</span><span>◱${card.d20}</span><span>${gdArrow(card.bearing)}</span></div>`;
@@ -1737,8 +1737,8 @@ GAMES.push({
           ${GD_ELEMENTS.map(e=>`<span>${e.ic} ${e.name} ▸ ${GD_ELEM[GD_ELEM_BEATS[e.id]].ic}</span>`).join('<span style="opacity:.4">·</span>')}
           <span style="opacity:.7">(element beats one)</span>
           <span style="opacity:.4">|</span>
-          ${GD_PILLARS.map(p=>`<span>${p.ic} ${p.name}</span>`).join('<span style="opacity:.4">·</span>')}
-          <span style="opacity:.7">(5 design pillars — each card a lesson)</span>
+          ${GD_PILLARS.map(p=>`<span><b>${p.letter}</b> ${p.ic} ${p.name}</span>`).join('<span style="opacity:.4">·</span>')}
+          <span style="opacity:.7">(pillars A–E = 1–5; each card a lesson)</span>
         </div>
       </div>
       <div id="gdout" style="margin-top:12px"></div>`;
@@ -1753,7 +1753,7 @@ GAMES.push({
     function groupsFor(mode){
       if(mode==='color')   return [['red','Red · ♥♦','♥'],['black','Black · ♠♣','♠']].map(([id,label,ic])=>({label,ic,cards:deck.filter(c=>c.color===id).sort(byRankSuit)}));
       if(mode==='element') return GD_ELEMENTS.map(e=>({label:e.name,ic:e.ic,cards:deck.filter(c=>c.element===e.id).sort(bySuitRank)}));
-      if(mode==='pillar')  return GD_PILLARS.map(p=>({label:p.name,ic:p.ic,cards:deck.filter(c=>c.pillar===p.id).sort(bySuitRank)}));
+      if(mode==='pillar')  return GD_PILLARS.map(p=>({label:p.letter+' · '+p.name+' ('+p.n+')',ic:p.ic,cards:deck.filter(c=>c.pillar===p.id).sort(bySuitRank)}));
       if(mode==='seconds') return [{label:'by the 1–60 seconds stamp',ic:'⏱',cards:deck.slice().sort((a,b)=>a.sec-b.sec)}];
       return SORD.map(s=>({label:SMETA[s].n,ic:SMETA[s].sym,cards:deck.filter(c=>c.s===s).sort(byRankSuit)})); // suit
     }
@@ -1788,7 +1788,7 @@ GAMES.push({
           c.color==='red'?'Red':'Black',
           `${e.ic} ${e.name}`,
           SMETA[c.s] ? SMETA[c.s].sym+' '+SMETA[c.s].n : c.s,
-          `${p.ic} ${p.name}`,
+          `${p.letter} · ${p.ic} ${p.name}`,
           c.d6, c.d10, `${c.bearing} ${gdArrow(c.bearing)}`,
           c.r==='JK'?'★':c.r, c.d20, c.pair, c.sec,
           `<span style="white-space:normal;display:block;min-width:230px;color:${p.color}">${c.lesson}</span>`,
