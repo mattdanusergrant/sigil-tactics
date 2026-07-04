@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Card Game Workshop</title>
+<script>!function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <!--
   CARD GAME WORKSHOP
   A generic lab for prototyping card games — poker variants AND fully custom decks.
@@ -25,19 +29,23 @@
 -->
 <style>
   :root{
-    --bg:#0b1020; --panel:#141a2e; --panel2:#1b2238; --ink:#e9ecf6; --muted:#98a0bd;
-    --line:#2a3252; --accent:#7c5cff; --accent2:#36d1c4; --good:#3ddc84; --bad:#ff6b6b;
+    /* chrome — matches mattdanusergrant.com (warm paper/ink), light by default */
+    --bg:#FBF8F2; --panel:#FFFFFF; --panel2:#F4F0E6; --ink:#15161C; --muted:#6A6A6A;
+    --line:#E5E0D2; --accent:#15161C; --accent2:#B08D57; --good:#3ddc84; --bad:#ff6b6b;
+    /* game surfaces — theme-independent (felt table, card faces, suits) */
     --felt:#16603f; --felt2:#0f4a30; --cardface:#fbfaf5; --red:#d23b3b; --black:#23263a;
     --gold:#e6c078;
   }
+  [data-theme="dark"]{ --bg:#13110E; --panel:#1D1A16; --panel2:#252219; --ink:#EDE8DF; --muted:#8A857B; --line:#2C2924; --accent:#EDE8DF; --accent2:#c9a24b; }
+  @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --bg:#13110E; --panel:#1D1A16; --panel2:#252219; --ink:#EDE8DF; --muted:#8A857B; --line:#2C2924; --accent:#EDE8DF; --accent2:#c9a24b; } }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ margin:0; height:100%; background:var(--bg); color:var(--ink);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.45; }
+    font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.45; }
   #app{ max-width:1040px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; }
   header{ display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line);
     position:sticky; top:0; background:var(--bg); z-index:5; }
   header .back{ font-size:22px; background:none; border:none; color:var(--ink); cursor:pointer; padding:2px 8px; display:none; }
-  header h1{ font-size:17px; margin:0; font-weight:800; letter-spacing:.04em; }
+  header h1{ font-family:'Fraunces',Georgia,serif; font-size:18px; margin:0; font-weight:600; letter-spacing:-0.01em; }
   header .sub{ font-size:12px; color:var(--muted); margin-top:1px; }
   #view{ flex:1; padding:16px; }
 
@@ -47,16 +55,13 @@
   .tile{ background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line);
     border-radius:14px; padding:14px; cursor:pointer; transition:transform .1s, border-color .12s; }
   .tile:hover{ transform:translateY(-3px); border-color:var(--accent); }
-  .tile .nm{ font-weight:800; font-size:16px; }
+  .tile .nm{ font-family:'Fraunces',Georgia,serif; font-weight:600; font-size:17px; letter-spacing:-0.01em; }
   .tile .bl{ font-size:12px; color:var(--muted); margin-top:6px; min-height:32px; }
   .tile .meta{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
-  .chip{ font-size:11px; font-weight:800; border-radius:20px; padding:2px 9px; background:#262e4a; color:#c7cde6; }
-  .chip.poker{ background:#3a2a55; color:#d8c4ff; }
-  .chip.custom{ background:#1f4a3a; color:#b9f1d6; }
-  .chip.net{ background:#143a4a; color:#a9e6f1; }
+  .chip{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 9px; background:var(--panel2); color:var(--muted); border:1px solid var(--line); }
 
   /* Buttons */
-  .btn{ background:var(--accent); color:#fff; border:none; border-radius:11px; font-weight:800; font-size:15px;
+  .btn{ font-family:'Fraunces',Georgia,serif; background:var(--accent); color:var(--bg); border:none; border-radius:11px; font-weight:600; font-size:15px;
     padding:11px 16px; cursor:pointer; }
   .btn:hover{ filter:brightness(1.08); }
   .btn:disabled{ background:#39406090; color:#8990ad; cursor:default; }
@@ -67,7 +72,7 @@
   .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .center{ text-align:center; }
   .muted{ color:var(--muted); font-size:13px; }
-  .big{ font-size:22px; font-weight:800; }
+  .big{ font-family:'Fraunces',Georgia,serif; font-size:24px; font-weight:600; letter-spacing:-0.01em; }
   .pill{ background:var(--panel2); border:1px solid var(--line); border-radius:20px; padding:6px 12px; font-weight:800; font-size:13px; }
   .felt{ background:radial-gradient(circle at 50% 20%, var(--felt), var(--felt2)); border:1px solid #0a3a26;
     border-radius:16px; padding:14px; }
@@ -77,8 +82,8 @@
   .toast{ position:fixed; left:50%; bottom:30px; transform:translateX(-50%); background:#000a; color:#fff;
     padding:10px 18px; border-radius:20px; font-weight:800; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
   .toast.show{ opacity:1; }
-  .h2{ font-weight:800; font-size:14px; margin:14px 0 6px; color:#cfd6f0; }
-  input.code{ background:#0c1124; color:var(--ink); border:1px solid var(--line); border-radius:9px;
+  .h2{ font-family:'Fraunces',Georgia,serif; font-weight:600; font-size:15px; margin:14px 0 6px; color:var(--ink); letter-spacing:-0.01em; }
+  input.code{ background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:9px;
     padding:9px 11px; font-size:15px; font-weight:800; letter-spacing:.12em; width:140px; text-transform:uppercase; }
 
   /* CARD (standard suited) */
@@ -100,12 +105,12 @@
   .card.playable{ cursor:pointer; }
   .card.playable:hover{ transform:translateY(-4px); transition:transform .08s; }
   .card .jk{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px;
-    flex-direction:column; color:#7c5cff; font-weight:900; }
+    flex-direction:column; color:#b98a4b; font-weight:900; }
   .card .jk small{ font-size:9px; letter-spacing:.1em; }
   .hand{ display:flex; gap:6px; flex-wrap:wrap; }
   .deckpile{ position:relative; width:54px; height:76px; }
   .deckpile .count{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:900; }
-  .seatbox{ background:#0e1430; border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .seatbox{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px; }
   .seatbox.me{ border-color:var(--accent); }
   .seatname{ font-weight:800; font-size:13px; margin-bottom:6px; display:flex; justify-content:space-between; }
 </style>
@@ -1791,7 +1796,7 @@ GAMES.push({
         b.onclick=()=>showAll(m); ctrl.appendChild(b); });
       out.appendChild(ctrl);
       groupsFor(allMode).forEach(gp=>{
-        const h=el('div','h2'); h.style.cssText='color:#cfd6f0;margin:16px 0 8px;border-top:1px solid var(--line);padding-top:10px';
+        const h=el('div','h2'); h.style.cssText='color:var(--ink);margin:16px 0 8px;border-top:1px solid var(--line);padding-top:10px';
         h.innerHTML=`${gp.ic} ${gp.label} <span class="muted" style="font-weight:400">· ${gp.cards.length} cards</span>`;
         out.appendChild(h);
         const grid=el('div'); grid.style.cssText='display:flex;flex-wrap:wrap;gap:12px;justify-content:center';
@@ -1804,9 +1809,9 @@ GAMES.push({
       const cards=deck.slice().sort(bySuitRank);
       const cols=['#','Card','R/B (2)','Element (3)','Suit (4)','Pillar (5)','d6','d10','Bearing (12)','Rank (15)','d20','Twin (30)','Sec (60)','Pillar lesson','Mau rule','Design lens'];
       let h='<table style="border-collapse:collapse;font-size:11px;min-width:1000px">';
-      h+='<thead><tr>'+cols.map(c=>`<th style="position:sticky;top:0;background:var(--panel2);color:#cfd6f0;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${c}</th>`).join('')+'</tr></thead><tbody>';
+      h+='<thead><tr>'+cols.map(c=>`<th style="position:sticky;top:0;background:var(--panel2);color:var(--ink);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${c}</th>`).join('')+'</tr></thead><tbody>';
       cards.forEach((c,i)=>{
-        const e=GD_ELEM[c.element], p=GD_PILLAR_BY[c.pillar], col=c.color==='red'?'#e06b6b':'#c7cde6';
+        const e=GD_ELEM[c.element], p=GD_PILLAR_BY[c.pillar], col=c.color==='red'?'var(--red)':'var(--ink)';
         const info = c.lens || '';
         const cells=[ i+1,
           `<b style="color:${col}">${c.t}${c.sym||''}</b>`,
@@ -1832,7 +1837,7 @@ GAMES.push({
       const w=el('div','center'); w.appendChild(gdBack(scale));
       w.appendChild(el('div','muted','Prints true at 63.5 × 88.9 mm (2.5 × 3.5 in) — print at 100% / actual size. On-screen ticks are representative.'));
       const leg=el('div'); leg.style.cssText='max-width:520px;margin:12px auto 0;text-align:left';
-      leg.innerHTML='<div class="h2" style="color:#cfd6f0">Orientation tracks information — five ways</div>'+
+      leg.innerHTML='<div class="h2" style="color:var(--ink)">Orientation tracks information — five ways</div>'+
         '<ol style="font-size:12px;color:var(--muted);line-height:1.5;padding-left:18px">'+
         GD_ORIENT_USES.map(u=>`<li>${u}</li>`).join('')+'</ol>'+
         '<div class="muted" style="font-size:11px">Rulers — top: millimetres · right: inches · bottom: centimetres · left: picas (typographer\'s scale).</div>';

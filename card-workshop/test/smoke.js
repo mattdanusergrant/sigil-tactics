@@ -47,11 +47,13 @@ sandbox.globalThis = sandbox;
 
 // ---- extract and run the inline <script> ------------------------------
 const html = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const m = html.match(/<script>([\s\S]*?)<\/script>/);
-assert(m, 'could not find <script> block');
+// pick the engine script (the one that defines the dev hatch), not the tiny head theme-init script
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+const mainScript = scripts.find(s=>s.includes('window.__cw'));
+assert(mainScript, 'could not find engine <script> block');
 test('script loads without throwing', ()=>{
   vm.createContext(sandbox);
-  vm.runInContext(m[1], sandbox, { filename:'card-workshop.js' });
+  vm.runInContext(mainScript, sandbox, { filename:'card-workshop.js' });
   assert(window.__cw, 'window.__cw dev hatch missing');
 });
 const cw = window.__cw || {};
