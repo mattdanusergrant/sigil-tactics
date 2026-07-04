@@ -76,7 +76,7 @@
       <p>A 3½-minute tactics duel. Build out from your keep, recruit heroes, and storm theirs.</p>
       <div class="how">
         <b>1.</b> Every tile next to yours shows <b>what it builds</b> and its cost. Tap a <b>glowing tile</b> to raise it.<br>
-        <b>2.</b> <b>⛏ Mine (50)</b> grows gold · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
+        <b>2.</b> You start with one <b>⛏ Mine</b> — they grow gold and are <b>rare</b>, so grab any you see · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
         <b>3.</b> Heroes march the front. Push their color off the map — take their <b>keep</b>, or lead the banner bar at 0:00.
       </div>
       <button class="btn" id="startBtn">Take the field →</button>
@@ -110,12 +110,12 @@ const $=id=>document.getElementById(id);
 
 // ── what a tile can offer (fixed costs; recruit tiles roll a hero by rarity) ─
 const PRE={
-  mine:   {glyph:'⛏', cost:50,  kind:'mine',  w:0.24},
-  rec50:  {glyph:'⚔', cost:50,  kind:'recruit', tier:50,  w:0.28},
-  rec100: {glyph:'⚔', cost:100, kind:'recruit', tier:100, w:0.12},
-  rec250: {glyph:'⚔', cost:250, kind:'recruit', tier:250, w:0.05},
-  tower:  {glyph:'♜', cost:100, kind:'tower', w:0.13},
-  mystery:{glyph:'?', cost:25,  kind:'mystery', w:0.18},
+  mine:   {glyph:'⛏', cost:50,  kind:'mine',  w:0.07},   // rare — you start with one already built
+  rec50:  {glyph:'⚔', cost:50,  kind:'recruit', tier:50,  w:0.34},
+  rec100: {glyph:'⚔', cost:100, kind:'recruit', tier:100, w:0.15},
+  rec250: {glyph:'⚔', cost:250, kind:'recruit', tier:250, w:0.06},
+  tower:  {glyph:'♜', cost:100, kind:'tower', w:0.16},
+  mystery:{glyph:'?', cost:25,  kind:'mystery', w:0.22},
 };
 const PRE_KEYS=Object.keys(PRE), PRE_WSUM=PRE_KEYS.reduce((s,k)=>s+PRE[k].w,0);
 function rollPre(){ let r=Math.random()*PRE_WSUM; for(const k of PRE_KEYS){ if((r-=PRE[k].w)<0) return k; } return 'mine'; }
@@ -131,8 +131,8 @@ function rollMystery(){ const r=Math.random()*100;                   // 80% noth
 const RAR_COL={common:'#cfd8e6', rare:'#6fa8ff', epic:'#c79bff', legendary:'#f2c14e'};
 
 // ── buildings ─────────────────────────────────────────────────────────────
-const BLD={ mine:{hp:64, income:2.5}, tower:{hp:150, range:2.6, dmg:7, fire:0.6} };
-const CITY={hp:620, range:3.0, dmg:6, fire:0.6};   // fortress — capture rare; most games decided on territory at 0:00
+const BLD={ mine:{hp:64, income:3.2}, tower:{hp:150, range:2.6, dmg:7, fire:0.6} };
+const CITY={hp:1000, range:3.2, dmg:9, fire:0.45};   // true fortress — capture is rare; most games decided on territory at 0:00
 
 // a Recruit building rolls ONE hero at creation, then summons it on a timer (by rarity)
 const SPAWN_EVERY={common:4.6, rare:6.2, epic:8.0, legendary:11.0};
@@ -182,10 +182,11 @@ function buildBoard(){
   const yc=hexById[hid(mid,ROWS-2)], ac=hexById[hid(mid,1)];
   makeCity(yc,'you'); makeCity(ac,'ai');
   you={city:yc, gold:START_GOLD}; ai={city:ac, gold:START_GOLD};
-  for(const city of [yc,ac]){                      // viable opening: a Mine and a Recruit touch each keep
+  for(const [side,city] of [['you',yc],['ai',ac]]){   // start with ONE Mine already built; a Recruit tile adjacent
     const ns=neighborsOf(city).filter(n=>!n.b);
-    if(!ns.some(n=>n.pre==='mine'))  ns[0].pre='mine';
-    if(!ns.some(n=>PRE[n.pre].kind==='recruit')) (ns.find(n=>n.pre!=='mine')||ns[1]).pre='rec50';
+    const m=ns[0]; m.pre=null; m.claimedBy=side; m.owner=side; m.b={type:'mine',owner:side,glyph:'⛏',hp:BLD.mine.hp,maxhp:BLD.mine.hp,cd:0};
+    const rest=ns.slice(1);
+    if(rest.length && !rest.some(n=>PRE[n.pre].kind==='recruit')) rest[0].pre='rec50';
   }
 }
 function makeCity(h,owner){ h.owner=owner; h.claimedBy=owner; h.pre=null; h.b={type:'city',owner,glyph:'♜',hp:CITY.hp,maxhp:CITY.hp,cd:0}; }
@@ -297,9 +298,12 @@ function step(dt){
 
   for(const h of hexes){ if(!h.b) continue; const B=h.b; B.cd-=dt;
     if(B.type==='recruit'&&B.cd<=0){ B.cd=SPAWN_EVERY[B.rar]; if(popOf(B.owner)<UNIT_CAP) spawnHero(B.owner,B.hero,h); }
-    if((B.type==='tower'||B.type==='city')&&B.cd<=0){
-      const spec=B.type==='city'?CITY:BLD.tower;
-      let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
+    if(B.type==='city'&&B.cd<=0){                 // keep fires on the WHOLE approaching swarm (AoE) — hard to storm
+      let hit=null; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; if(cubeDist(h.cube,hexById[o.hexId].cube)<=CITY.range){ o.hp-=CITY.dmg; hit=o; } }
+      if(hit){ B.cd=CITY.fire; hitFx(hexById[hit.hexId]); }
+    }
+    if(B.type==='tower'&&B.cd<=0){                 // tower: single target
+      const spec=BLD.tower; let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
       if(tgt){ tgt.hp-=spec.dmg; B.cd=spec.fire; hitFx(hexById[tgt.hexId]); }
     }
   }
