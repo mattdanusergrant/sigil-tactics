@@ -22,17 +22,17 @@ deploys separately.
 ## Deploy (one time)
 
 ```bash
-cd card-workshop/party
+cd multiplayerdeckgateway/party
 npm install
 npx partykit login        # opens a browser; authorises against your Cloudflare-backed PartyKit account
-npm run deploy            # → prints your room-server host, e.g. card-workshop.<your-user>.partykit.dev
+npm run deploy            # → prints your room-server host, e.g. multiplayerdeckgateway.<your-user>.partykit.dev
 ```
 
 Then copy that host into the game so online play routes through it:
 
 - Open `../index.html`, find `const PARTY_HOST = ''` near the `NET` block, and
   set it to the printed host (no scheme):
-  `const PARTY_HOST = 'card-workshop.<your-user>.partykit.dev'`.
+  `const PARTY_HOST = 'multiplayerdeckgateway.<your-user>.partykit.dev'`.
 - Commit + push. GitHub Pages redeploys the game; online now uses the backend.
 
 Leaving `PARTY_HOST` empty (or if the server is unreachable) makes online play
