@@ -76,7 +76,7 @@
       <p>A 3½-minute tactics duel. Build out from your keep, recruit heroes, and storm theirs.</p>
       <div class="how">
         <b>1.</b> Every tile next to yours shows <b>what it builds</b> and its cost. Tap a <b>glowing tile</b> to raise it.<br>
-        <b>2.</b> <b>⛏ Mine (50)</b> grows gold · <b>⚔ Recruit (50/100/250)</b> summons a hero — the pricier the tile, the rarer the hero · <b>♜ Tower (100)</b> defends · <b>? (25)</b> is a gamble: usually nothing, sometimes a hero.<br>
+        <b>2.</b> <b>⛏ Mine (50)</b> grows gold · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
         <b>3.</b> Heroes march the front. Push their color off the map — take their <b>keep</b>, or lead the banner bar at 0:00.
       </div>
       <button class="btn" id="startBtn">Take the field →</button>
@@ -97,7 +97,7 @@
         <div class="lg"><span class="gp">♜</span><b>Tower</b><span class="c">100</span></div>
         <div class="lg"><span class="gp">?</span><b>Gamble</b><span class="c">25</span></div>
       </div>
-      <div class="hint">Recruit summons a hero — pricier tiles roll rarer heroes (common → legendary)</div>
+      <div class="hint">Recruit builds a camp that keeps summoning its hero — pricier tiles roll rarer heroes</div>
     </div>
   </div>
 
@@ -132,17 +132,21 @@ const RAR_COL={common:'#cfd8e6', rare:'#6fa8ff', epic:'#c79bff', legendary:'#f2c
 
 // ── buildings ─────────────────────────────────────────────────────────────
 const BLD={ mine:{hp:64, income:2.5}, tower:{hp:150, range:2.6, dmg:7, fire:0.6} };
-const CITY={hp:560, range:3.0, dmg:6, fire:0.6};   // fortress — capture rare; most games decided on territory at 0:00
+const CITY={hp:620, range:3.0, dmg:6, fire:0.6};   // fortress — capture rare; most games decided on territory at 0:00
 
-// ── hero roster by rarity (a Recruit deploys ONE of these) ────────────────
+// a Recruit building rolls ONE hero at creation, then summons it on a timer (by rarity)
+const SPAWN_EVERY={common:4.6, rare:6.2, epic:8.0, legendary:11.0};
+const REC_HP={common:42, rare:58, epic:74, legendary:98};
+
+// ── hero roster by rarity ─────────────────────────────────────────────────
 const HEROES={
-  cavalier:{rar:'common', glyph:'»', hp:32, dmg:1.9, mv:0.55, at:0.6,  rng:1.05, rr:0.24},
-  archer:  {rar:'common', glyph:'➹', hp:22, dmg:2.3, mv:0.8,  at:0.85, rng:2.0,  rr:0.23},
-  knight:  {rar:'rare',   glyph:'▮', hp:66, dmg:3.2, mv:0.95, at:0.8,  rng:1.05, rr:0.31},
-  rogue:   {rar:'rare',   glyph:'☠', hp:42, dmg:3.6, mv:0.5,  at:0.55, rng:1.05, rr:0.24},
-  mage:    {rar:'epic',   glyph:'✦', hp:78, dmg:4.8, mv:0.8,  at:1.0,  rng:2.2,  rr:0.28},
-  brute:   {rar:'epic',   glyph:'◆', hp:120,dmg:5.2, mv:0.7,  at:0.7,  rng:1.05, rr:0.32},
-  dragon:  {rar:'legendary', glyph:'✷', hp:200, dmg:7.5, mv:0.75, at:0.85, rng:1.6, rr:0.37},
+  cavalier:{rar:'common', glyph:'»', hp:22, dmg:2.2, mv:0.55, at:0.6,  rng:1.05, rr:0.24},
+  archer:  {rar:'common', glyph:'➹', hp:15, dmg:2.6, mv:0.8,  at:0.85, rng:2.0,  rr:0.23},
+  knight:  {rar:'rare',   glyph:'▮', hp:46, dmg:3.5, mv:0.95, at:0.8,  rng:1.05, rr:0.31},
+  rogue:   {rar:'rare',   glyph:'☠', hp:28, dmg:3.9, mv:0.5,  at:0.55, rng:1.05, rr:0.24},
+  mage:    {rar:'epic',   glyph:'✦', hp:52, dmg:5.4, mv:0.8,  at:1.0,  rng:2.2,  rr:0.28},
+  brute:   {rar:'epic',   glyph:'◆', hp:84, dmg:5.6, mv:0.7,  at:0.7,  rng:1.05, rr:0.32},
+  dragon:  {rar:'legendary', glyph:'✷', hp:150, dmg:8.0, mv:0.75, at:0.85, rng:1.6, rr:0.37},
 };
 const BY_RARITY={ common:['cavalier','archer'], rare:['knight','rogue'], epic:['mage','brute'], legendary:['dragon'] };
 
@@ -150,7 +154,7 @@ const BY_RARITY={ common:['cavalier','archer'], rare:['knight','rogue'], epic:['
 const COLS=7, ROWS=11;
 const MATCH_TIME=210;
 const START_GOLD=50, GOLD_CAP=300, GOLD_DRIP=3.2;
-const UNIT_CAP=40;
+const UNIT_CAP=26;
 const AI_EVERY=1.4;
 
 // ── hex math (pointy-top, odd-r offset) ──────────────────────────────────
@@ -218,14 +222,16 @@ function popOf(owner){ let n=0; for(const u of units) if(u.owner===owner) n++; r
 function spawnHero(owner,hk,h){ const H=HEROES[hk];
   if(popOf(owner)>=UNIT_CAP) return;
   units.push({owner,hk,rar:H.rar,hexId:h.id,hp:H.hp,maxhp:H.hp,dmg:H.dmg,rng:H.rng,mv:H.mv,at:H.at,rr:H.rr,glyph:H.glyph,mcd:Math.random()*0.4,acd:0,jit:Math.random()*0.6-0.3}); }
-function recruit(owner,rar,h){ const pool=BY_RARITY[rar]; spawnHero(owner,pool[Math.random()*pool.length|0],h); }
+// a Recruit building rolls one hero at creation, then keeps summoning it on a timer
+function makeRecruit(owner,rar,h){ const hk=BY_RARITY[rar][Math.random()*BY_RARITY[rar].length|0];
+  h.b={type:'recruit',owner,hero:hk,rar,glyph:HEROES[hk].glyph,hp:REC_HP[rar],maxhp:REC_HP[rar],cd:SPAWN_EVERY[rar]*0.35}; }
 function claim(owner,h){
   const p=PRE[h.pre]; h.claimedBy=owner; h.owner=owner; h.pre=null; h.flash=1;
   if(p.kind==='mine'){  h.b={type:'mine',owner,glyph:'⛏',hp:BLD.mine.hp,maxhp:BLD.mine.hp,cd:0}; return {kind:'mine'}; }
   if(p.kind==='tower'){ h.b={type:'tower',owner,glyph:'♜',hp:BLD.tower.hp,maxhp:BLD.tower.hp,cd:0}; return {kind:'tower'}; }
-  if(p.kind==='recruit'){ const rar=rollRarity(p.tier); recruit(owner,rar,h); return {kind:'recruit',rar}; }
-  const rar=rollMystery(); if(rar){ recruit(owner,rar,h); return {kind:'recruit',rar}; }
-  return {kind:'empty'};
+  if(p.kind==='recruit'){ const rar=rollRarity(p.tier); makeRecruit(owner,rar,h); return {kind:'recruit',rar}; }
+  const rar=rollMystery(); if(rar){ makeRecruit(owner,rar,h); return {kind:'recruit',rar}; }
+  return {kind:'empty'};   // "?" blank → just claimed ground
 }
 
 // ── input ────────────────────────────────────────────────────────────────
@@ -290,6 +296,7 @@ function step(dt){
   aiAcc+=dt; if(aiAcc>=AI_EVERY){ aiAcc=0; aiTurn(); }
 
   for(const h of hexes){ if(!h.b) continue; const B=h.b; B.cd-=dt;
+    if(B.type==='recruit'&&B.cd<=0){ B.cd=SPAWN_EVERY[B.rar]; if(popOf(B.owner)<UNIT_CAP) spawnHero(B.owner,B.hero,h); }
     if((B.type==='tower'||B.type==='city')&&B.cd<=0){
       const spec=B.type==='city'?CITY:BLD.tower;
       let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
@@ -354,6 +361,7 @@ function draw(){
         ctx.fillStyle='#0b1420'; ctx.font=`bold ${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('♜',h.px,h.py+1);
       } else {
         ctx.fillStyle=own; hexPath(h.px,h.py,SIZE*0.62); ctx.fill();
+        if(B.type==='recruit'&&(B.rar==='epic'||B.rar==='legendary')){ hexPath(h.px,h.py,SIZE*0.62); ctx.lineWidth=2.4; ctx.strokeStyle=RAR_COL[B.rar]; ctx.stroke(); }
         ctx.fillStyle='#0b1420'; ctx.font=`${SIZE*0.5}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(B.glyph,h.px,h.py+1);
       }
       if(B.hp<B.maxhp){ const w=SIZE*0.8, hx=h.px-w/2, hy=h.py-SIZE*0.62;
