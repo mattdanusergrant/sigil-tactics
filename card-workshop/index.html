@@ -1686,7 +1686,7 @@ function gdBack(scale){
     `<div style="font-size:${z(6)}px;font-weight:700;letter-spacing:.16em;opacity:.4">${word}</div>`+
     `<div style="font-size:${z(19)}px;font-weight:900;margin-top:${z(2)}px">${num}</div></div>`;
   t+=edgeTag(`top:${z(11)}px;left:0;right:0`,4,'MILLIMETERS');
-  t+=edgeTag(`bottom:${z(11)}px;left:0;right:0`,2,'CENTIMETERS');
+  t+=edgeTag(`bottom:${z(11)}px;left:0;right:0;transform:rotate(180deg)`,2,'CENTIMETERS');
   t+=edgeTag(`right:${z(9)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'INCHES');
   t+=edgeTag(`left:${z(9)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PICAS');
   // centre = compass + protractor: 360° graduations (every 5°), N/E/S/W, degree
@@ -1696,7 +1696,7 @@ function gdBack(scale){
   for(let d=0; d<360; d+=5){ const rad=d*Math.PI/180, s=Math.sin(rad), c=Math.cos(rad), len=d%30===0?z(9):d%10===0?z(6):z(3), r1=R-len;
     ring+=`<line x1="${cx+s*r1}" y1="${cy-c*r1}" x2="${cx+s*R}" y2="${cy-c*R}" stroke="${gold}" stroke-width="${d%30===0?sw*1.6:sw}"/>`; }
   let dnums='';
-  for(let d=0; d<360; d+=30){ const rad=d*Math.PI/180, r=R-z(15);
+  for(const d of [90,180,270]){ const rad=d*Math.PI/180, r=R-z(15);
     dnums+=`<text x="${cx+Math.sin(rad)*r}" y="${cy-Math.cos(rad)*r}" fill="${gold}" fill-opacity=".8" font-size="${z(6.5)}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui">${d}</text>`; }
   const cross=`<line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="${gold}" stroke-opacity=".28" stroke-width="${sw}"/><line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="${gold}" stroke-opacity=".28" stroke-width="${sw}"/>`;
   const needle=`<polygon points="${cx},${cy-R+z(6)} ${cx-z(4)},${cy} ${cx+z(4)},${cy}" fill="${gold}"/>`;
