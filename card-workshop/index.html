@@ -121,7 +121,7 @@
     <button class="back" id="back">‹</button>
     <div>
       <h1 id="title">Multiplayer Deck Gateway</h1>
-      <div class="sub" id="sub">a generic lab for poker variants &amp; custom card games</div>
+      <div class="sub" id="sub">Build, playtest &amp; deal card games to friends online.</div>
     </div>
   </header>
   <div id="view"></div>
@@ -319,7 +319,7 @@ function goHome(){
   Net.teardown();
   backBtn.style.display='none';
   titleEl.textContent='Multiplayer Deck Gateway';
-  subEl.textContent='a generic lab for poker variants & custom card games';
+  subEl.textContent='Build, playtest & deal card games to friends online.';
   renderHome();
 }
 function openGame(g){
@@ -332,7 +332,7 @@ function openGame(g){
 }
 function renderHome(){
   view.innerHTML='';
-  view.appendChild(el('p','lede','A shared engine (real 52-card deck + jokers + custom subsets, a poker hand evaluator, and host-authoritative networking) with games plugged in on top. Tap one to play. Free Table lets you deal any deck to friends online.'));
+  view.appendChild(el('p','lede','Build and playtest card games in the browser — a shared engine (real 52-card deck, poker hand evaluator, online multiplayer) with a dozen games and design tools plugged in. Tap one to play, spin up a variant, then deal it to friends over a room code.'));
   const grid=el('div','grid');
   GAMES.forEach(g=>{
     const t=el('div','tile');
