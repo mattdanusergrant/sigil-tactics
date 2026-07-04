@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Card Game Workshop</title>
+<title>Multiplayer Deck Gateway</title>
 <script>!function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -120,7 +120,7 @@
   <header>
     <button class="back" id="back">‹</button>
     <div>
-      <h1 id="title">Card Game Workshop</h1>
+      <h1 id="title">Multiplayer Deck Gateway</h1>
       <div class="sub" id="sub">a generic lab for poker variants &amp; custom card games</div>
     </div>
   </header>
@@ -318,7 +318,7 @@ function goHome(){
   if(cleanup){ try{cleanup();}catch(e){} cleanup=null; }
   Net.teardown();
   backBtn.style.display='none';
-  titleEl.textContent='Card Game Workshop';
+  titleEl.textContent='Multiplayer Deck Gateway';
   subEl.textContent='a generic lab for poker variants & custom card games';
   renderHome();
 }
