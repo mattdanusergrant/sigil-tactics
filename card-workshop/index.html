@@ -1667,28 +1667,26 @@ function gdBack(scale){
   let t='';
   const tw=Math.max(1, Math.floor(S*0.5));   // thin, sharp hairline ticks
   const tick=(css,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.6'}"></div>`;
-  // TOP — millimetres (ticks only, no numbers) — shorter than before
-  for(let mm=0;mm<=88;mm++){ const x=P+mm*(W-2*P)/88, maj=mm%10===0, med=mm%5===0;
-    t+=tick(`top:0;left:${x}px;width:${tw}px;height:${z(maj?8:med?5:3)}px`,maj); }
-  // RIGHT — inches
-  for(let q=0;q<=14;q++){ const y=P+q*(H-2*P)/14, maj=q%4===0;
-    t+=tick(`right:0;top:${y}px;height:${tw}px;width:${z(maj?8:4)}px`,maj); }
-  // BOTTOM — centimetres
-  for(let h=0;h<=16;h++){ const x=P+h*(W-2*P)/16, maj=h%2===0;
-    t+=tick(`bottom:0;left:${x}px;width:${tw}px;height:${z(maj?8:4)}px`,maj); }
-  // LEFT — picas
-  for(let pc=0;pc<=21;pc++){ const y=P+pc*(H-2*P)/21, maj=pc%6===0;
-    t+=tick(`left:0;top:${y}px;height:${tw}px;width:${z(maj?8:4)}px`,maj); }
-  // each edge carries a bold counter value + its unit: top 4 · right 3 · bottom 2 · left 1.
-  // Rotate a card so the number you want sits at the top → each card is a 1–4 counter (5 cards = 20 life).
+  // one ruler per edge, CENTRED (equal margins at both ends):
+  //   4·top = CENTIMETERS (8) · 3·right = PICAS (18) · 2·bottom = MILLIMETERS (80) · 1·left = INCHES (3")
+  const ruler=(edge,steps,majFn,medFn)=>{ const horiz=(edge==='top'||edge==='bottom'), M=Math.round((horiz?W:H)*0.11), len=(horiz?W:H)-2*M;
+    for(let i=0;i<=steps;i++){ const f=M+len*i/steps, maj=majFn(i), h=z(maj?8:medFn(i)?5:3);
+      if(edge==='top')         t+=tick(`top:0;left:${f}px;width:${tw}px;height:${h}px`,maj);
+      else if(edge==='bottom') t+=tick(`bottom:0;left:${f}px;width:${tw}px;height:${h}px`,maj);
+      else if(edge==='left')   t+=tick(`left:0;top:${f}px;height:${tw}px;width:${h}px`,maj);
+      else                     t+=tick(`right:0;top:${f}px;height:${tw}px;width:${h}px`,maj); } };
+  ruler('top',    80, i=>i%10===0, i=>i%5===0);   // CENTIMETERS · 8  (mm resolution, major each cm)
+  ruler('bottom', 80, i=>i%10===0, i=>i%5===0);   // MILLIMETERS · 80 (major each 10 mm)
+  ruler('left',   24, i=>i%8===0,  i=>i%4===0);    // INCHES · 3 (eighth-inch ticks, major each inch)
+  ruler('right',  18, i=>i%6===0,  i=>i%3===0);    // PICAS · 18 (major each 6 pc = 1 inch)
   // each edge: its unit label in tiny faded caps, and beneath it the counter number
   const edgeTag=(css,num,word)=>`<div style="position:absolute;${css};color:${gold};line-height:1;text-align:center;white-space:nowrap">`+
     `<div style="font-size:${z(6)}px;font-weight:700;letter-spacing:.16em;opacity:.4">${word}</div>`+
     `<div style="font-size:${z(19)}px;font-weight:900;margin-top:${z(2)}px">${num}</div></div>`;
-  t+=edgeTag(`top:${z(11)}px;left:0;right:0`,4,'MILLIMETERS');
-  t+=edgeTag(`bottom:${z(11)}px;left:0;right:0;transform:rotate(180deg)`,2,'CENTIMETERS');
-  t+=edgeTag(`right:${z(9)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'INCHES');
-  t+=edgeTag(`left:${z(9)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PICAS');
+  t+=edgeTag(`top:${z(11)}px;left:0;right:0`,4,'CENTIMETERS');
+  t+=edgeTag(`bottom:${z(11)}px;left:0;right:0;transform:rotate(180deg)`,2,'MILLIMETERS');
+  t+=edgeTag(`right:${z(9)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'PICAS');
+  t+=edgeTag(`left:${z(9)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'INCHES');
   // centre = compass + protractor: 360° graduations (every 5°), N/E/S/W, degree
   // numbers every 30°, a north needle, and a crosshair for aligning an angle
   const cx=W/2, cy=Math.round(H*0.44), R=z(50), sw=Math.max(1,S*0.5);
