@@ -1655,7 +1655,7 @@ const GD_ORIENT_USES = [
   "Counter / life: each edge is numbered (top 4 · right 3 · bottom 2 · left 1) — rotate a card so the value you want is at the top. Five cards track 20 (5 × 4).",
   "Upright vs reversed (compass arrow up or down) = two readings of the same card (e.g. a lens question and its inverse).",
   "The bearing arrow aims: lay a card so its arrow points at the player, pile, or value it targets.",
-  "The 12-point rose is a dial: spin the card to log a 1–12 value (round, score, timer).",
+  "The centre is a compass + protractor: N/E/S/W and 360° graduations — read a direction, measure an angle, or use it as a dial.",
   "Rotate to select a ruler: bring mm / inch / cm / pica to whichever edge you're measuring against.",
 ];
 function gdBack(scale){
@@ -1665,43 +1665,47 @@ function gdBack(scale){
   const wrap=el('div'); wrap.style.cssText=`position:relative;width:${W}px;height:${H}px;border-radius:${z(12)}px;
     background:radial-gradient(circle at 50% 43%, #22326e, #0c1230);border:${Math.max(2,z(2))}px solid ${gold};box-shadow:0 8px 26px #0009;overflow:hidden;flex:0 0 auto`;
   let t='';
-  const tw=Math.max(1,z(1));
-  const tick=(css,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.7'}"></div>`;
-  const lab=(css,txt)=>`<div style="position:absolute;${css};font-size:${z(7)}px;color:${gold};font-weight:700;line-height:1">${txt}</div>`;
-  // TOP — millimetres 0..88 (skip the 0 label so corners stay clean)
+  const tw=Math.max(1, Math.floor(S*0.5));   // thin, sharp hairline ticks
+  const tick=(css,maj)=>`<div style="position:absolute;${css};background:${gold};${maj?'opacity:1':'opacity:.6'}"></div>`;
+  // TOP — millimetres (ticks only, no numbers) — shorter than before
   for(let mm=0;mm<=88;mm++){ const x=P+mm*(W-2*P)/88, maj=mm%10===0, med=mm%5===0;
-    t+=tick(`top:0;left:${x}px;width:${tw}px;height:${z(maj?12:med?8:5)}px`,maj);
-    if(maj && mm) t+=lab(`top:${z(13)}px;left:${x-z(3)}px`,mm); }
-  // RIGHT — inches 0..3.5 (quarter subticks)
+    t+=tick(`top:0;left:${x}px;width:${tw}px;height:${z(maj?8:med?5:3)}px`,maj); }
+  // RIGHT — inches
   for(let q=0;q<=14;q++){ const y=P+q*(H-2*P)/14, maj=q%4===0;
-    t+=tick(`right:0;top:${y}px;height:${tw}px;width:${z(maj?12:6)}px`,maj);
-    if(maj && q) t+=lab(`right:${z(14)}px;top:${y-z(3)}px`,q/4); }
-  // BOTTOM — centimetres 0..8 (half-cm subticks)
+    t+=tick(`right:0;top:${y}px;height:${tw}px;width:${z(maj?8:4)}px`,maj); }
+  // BOTTOM — centimetres
   for(let h=0;h<=16;h++){ const x=P+h*(W-2*P)/16, maj=h%2===0;
-    t+=tick(`bottom:0;left:${x}px;width:${tw}px;height:${z(maj?12:7)}px`,maj);
-    if(maj && h) t+=lab(`bottom:${z(13)}px;left:${x-z(2)}px`,h/2); }
-  // LEFT — picas 0..21 (typographer's scale; 6 pica = 1 inch)
+    t+=tick(`bottom:0;left:${x}px;width:${tw}px;height:${z(maj?8:4)}px`,maj); }
+  // LEFT — picas
   for(let pc=0;pc<=21;pc++){ const y=P+pc*(H-2*P)/21, maj=pc%6===0;
-    t+=tick(`left:0;top:${y}px;height:${tw}px;width:${z(maj?12:6)}px`,maj);
-    if(maj && pc) t+=lab(`left:${z(14)}px;top:${y-z(3)}px`,pc); }
+    t+=tick(`left:0;top:${y}px;height:${tw}px;width:${z(maj?8:4)}px`,maj); }
   // each edge carries a bold counter value + its unit: top 4 · right 3 · bottom 2 · left 1.
   // Rotate a card so the number you want sits at the top → each card is a 1–4 counter (5 cards = 20 life).
-  const edgeTag=(css,num,unit)=>`<div style="position:absolute;${css};color:${gold};line-height:1;white-space:nowrap">`+
-    `<span style="font-size:${z(30)}px;font-weight:900">${num}</span>`+
-    `<span style="font-size:${z(7)}px;font-weight:700;letter-spacing:.12em;margin-left:${z(3)}px;opacity:.7;vertical-align:top">${unit}</span></div>`;
-  t+=edgeTag(`top:${z(22)}px;left:0;right:0;text-align:center`,4,'MM');
-  t+=edgeTag(`bottom:${z(22)}px;left:0;right:0;text-align:center`,2,'CM');
-  t+=edgeTag(`right:${z(20)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'IN');
-  t+=edgeTag(`left:${z(20)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PC');
-  // 12-point compass rose (SVG) + N arrow, centred
-  const cx=W/2, cy=H*0.44, R=z(46); let rose='';
-  for(let k=0;k<12;k++){ const ang=k*30*Math.PI/180, x1=cx+Math.sin(ang)*(R-z(6)), y1=cy-Math.cos(ang)*(R-z(6)), x2=cx+Math.sin(ang)*R, y2=cy-Math.cos(ang)*R;
-    rose+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${gold}" stroke-width="${(k%3===0?2:1)*Math.max(1,S*0.7)}"/>`; }
+  const edgeTag=(css,num,word)=>`<div style="position:absolute;${css};color:${gold};line-height:1;white-space:nowrap">`+
+    `<span style="font-size:${z(17)}px;font-weight:900;vertical-align:middle;margin-right:${z(5)}px">${num}</span>`+
+    `<span style="font-size:${z(7)}px;font-weight:700;letter-spacing:.16em;vertical-align:middle;opacity:.85">${word}</span></div>`;
+  t+=edgeTag(`top:${z(15)}px;left:0;right:0;text-align:center`,4,'MILLIMETERS');
+  t+=edgeTag(`bottom:${z(15)}px;left:0;right:0;text-align:center`,2,'CENTIMETERS');
+  t+=edgeTag(`right:${z(14)}px;top:50%;transform:translateY(-50%) rotate(90deg)`,3,'INCHES');
+  t+=edgeTag(`left:${z(14)}px;top:50%;transform:translateY(-50%) rotate(-90deg)`,1,'PICAS');
+  // centre = compass + protractor: 360° graduations (every 5°), N/E/S/W, degree
+  // numbers every 30°, a north needle, and a crosshair for aligning an angle
+  const cx=W/2, cy=Math.round(H*0.44), R=z(50), sw=Math.max(1,S*0.5);
+  let ring='';
+  for(let d=0; d<360; d+=5){ const rad=d*Math.PI/180, s=Math.sin(rad), c=Math.cos(rad), len=d%30===0?z(9):d%10===0?z(6):z(3), r1=R-len;
+    ring+=`<line x1="${cx+s*r1}" y1="${cy-c*r1}" x2="${cx+s*R}" y2="${cy-c*R}" stroke="${gold}" stroke-width="${d%30===0?sw*1.6:sw}"/>`; }
+  let dnums='';
+  for(let d=0; d<360; d+=30){ if(d%90===0) continue; const rad=d*Math.PI/180, r=R-z(15);
+    dnums+=`<text x="${cx+Math.sin(rad)*r}" y="${cy-Math.cos(rad)*r}" fill="${gold}" fill-opacity=".85" font-size="${z(6.5)}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui">${d}</text>`; }
+  let nesw='';
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([L,d])=>{ const rad=d*Math.PI/180, r=R+z(11);
+    nesw+=`<text x="${cx+Math.sin(rad)*r}" y="${cy-Math.cos(rad)*r}" fill="${gold}" font-size="${z(12)}" font-weight="800" text-anchor="middle" dominant-baseline="middle" font-family="system-ui">${L}</text>`; });
+  const cross=`<line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="${gold}" stroke-opacity=".28" stroke-width="${sw}"/><line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="${gold}" stroke-opacity=".28" stroke-width="${sw}"/>`;
+  const needle=`<polygon points="${cx},${cy-R+z(6)} ${cx-z(4)},${cy} ${cx+z(4)},${cy}" fill="${gold}"/>`;
   const svg=`<svg width="${W}" height="${H}" style="position:absolute;inset:0" viewBox="0 0 ${W} ${H}">
-     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-opacity=".5" stroke-width="${Math.max(1,S*0.7)}"/>
-     ${rose}
-     <polygon points="${cx},${cy-R-z(2)} ${cx-z(6)},${cy-R+z(12)} ${cx+z(6)},${cy-R+z(12)}" fill="${gold}"/>
-     <circle cx="${cx}" cy="${cy}" r="${z(3)}" fill="${gold}"/></svg>`;
+     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-opacity=".55" stroke-width="${sw}"/>
+     ${cross}${ring}${dnums}${nesw}${needle}
+     <circle cx="${cx}" cy="${cy}" r="${z(2)}" fill="${gold}"/></svg>`;
   const center=`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
      <div style="position:absolute;top:${Math.round(H*0.14)}px;font-size:${z(9)}px;letter-spacing:.26em;color:${gold};font-weight:800">GAME·DESIGN·DECK</div></div>`;
   wrap.innerHTML = svg + t + center;
