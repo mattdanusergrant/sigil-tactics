@@ -18,7 +18,8 @@
     - Shared ENGINE below: a real card model (standard 52 + jokers + custom subsets),
       shuffle/deal helpers, a card renderer, and a 5-from-7 poker hand evaluator.
     - A NET layer (host-authoritative) for testing with friends in the browser. Hotseat
-      always works; online uses PeerJS room codes (lazy-loaded, graceful fallback).
+      always works; online uses room codes over an authoritative PartyKit room server
+      (see party/), with a PeerJS peer-to-peer fallback when it isn't configured.
     - Each game is a plain object pushed into GAMES:
         { id, title, players, tag, blurb, mount(root, ctx) -> optional cleanup() }
       Add a game = write one mount() and push it to GAMES. That's the framework.
@@ -248,14 +249,82 @@ function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1300); }
 
 /* ============================================================
-   NET — host-authoritative transport (hotseat + online via PeerJS)
-   The shell wires this for the Free Table sandbox. Hotseat needs no network.
-   Online: host id = room code; clients connect; host broadcasts state, clients
-   send intents. PeerJS is lazy-loaded; if it fails, online degrades to a notice.
+   NET — host-authoritative transport (hotseat + online)
+   The shell wires this for the online games. Hotseat needs no network.
+   Online has two interchangeable transports behind one interface:
+     • PartyKit  — authoritative room server on Cloudflare's edge (reliable
+       WebSocket, no P2P/NAT/TURN failures). Used when PARTY_HOST is set. The
+       server owns the roster + caches the latest snapshot; game rules still run
+       in the host browser. See party/ for the server and deploy steps.
+     • PeerJS    — legacy peer-to-peer fallback (free public broker). Used when
+       PARTY_HOST is empty or the room server is unreachable.
+   Either way: host id = room code; clients connect; host broadcasts state,
+   clients send intents.
    ============================================================ */
+/* Deployed PartyKit room-server host, e.g. 'card-workshop.<you>.partykit.dev'
+   (see party/README.md). Empty ⇒ use the PeerJS peer-to-peer fallback. */
+const PARTY_HOST = '';
+
 const Net = {
-  mode:'hotseat', peer:null, conns:[], isHost:false, code:null,
-  onState:null, onIntent:null,
+  mode:'hotseat', transport:null, peer:null, conns:[], ws:null, isHost:false, code:null,
+  onState:null, onIntent:null, onJoin:null, onLeave:null,
+  usePartyServer(){ return !!PARTY_HOST; },
+  roomCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[rand(a.length)]; return s; },
+
+  // ---- public API (transport-agnostic; games only touch these) ----
+  async host(){
+    if(this.usePartyServer()){ const r=await this._partyHost(); if(r.ok||!r.fallback) return r; }
+    return this._peerHost();
+  },
+  async join(code){
+    if(this.usePartyServer()){ const r=await this._partyJoin(code); if(r.ok||!r.fallback) return r; }
+    return this._peerJoin(code);
+  },
+  broadcastState(state){
+    if(this.transport==='party'){ if(this.ws&&this.ws.readyState===1){ try{ this.ws.send(JSON.stringify({type:'state',state})); }catch(e){} } return; }
+    this.conns.forEach(c=>{ try{ c.send({type:'state',state}); }catch(e){} });
+  },
+  sendIntent(intent){
+    if(this.transport==='party'){ if(this.ws&&this.ws.readyState===1){ try{ this.ws.send(JSON.stringify(intent)); }catch(e){} } return; }
+    const c=this.conns[0]; if(c){ try{ c.send(intent); }catch(e){} }
+  },
+  teardown(){
+    try{ if(this.ws){ this.ws.onopen=this.ws.onclose=this.ws.onerror=this.ws.onmessage=null; this.ws.close(); } }catch(e){}
+    try{ this.conns.forEach(c=>c.close()); }catch(e){}
+    try{ this.peer&&this.peer.destroy(); }catch(e){}
+    this.ws=null; this.peer=null; this.conns=[]; this.isHost=false; this.mode='hotseat'; this.transport=null; this.code=null;
+    this.onState=this.onIntent=this.onJoin=this.onLeave=null;
+  },
+
+  // ---- PartyKit transport (authoritative room server) ----
+  _partyUrl(code, asHost){
+    const local=/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(PARTY_HOST);
+    return `${local?'ws':'wss'}://${PARTY_HOST}/parties/main/${code}${asHost?'?host=1':''}`;
+  },
+  _partyHost(){ this.code=this.roomCode(); this.isHost=true; this.mode='online'; this.transport='party'; return this._partyConnect(this.code,true); },
+  _partyJoin(code){ this.isHost=false; this.mode='online'; this.transport='party'; this.code=code; return this._partyConnect(code,false); },
+  _partyConnect(code, asHost){
+    return new Promise((res)=>{
+      let ws; try{ ws=new WebSocket(this._partyUrl(code,asHost)); }catch(e){ this.transport=null; res({ ok:false, fallback:true }); return; }
+      this.ws=ws;
+      let settled=false; const done=v=>{ if(!settled){ settled=true; res(v); } };
+      const to=setTimeout(()=>done({ ok:false, err:'Timed out reaching the room server.' }), 9000);
+      ws.onopen=()=>{ clearTimeout(to); done(asHost?{ ok:true, code }:{ ok:true }); };
+      // A pre-open failure means the server is unreachable → let host()/join() fall back to PeerJS.
+      ws.onerror=()=>{ clearTimeout(to); if(!settled){ this.ws=null; this.transport=null; done({ ok:false, fallback:true }); } };
+      ws.onclose=()=>{ clearTimeout(to); if(!settled){ this.ws=null; this.transport=null; done({ ok:false, fallback:true }); } };
+      ws.onmessage=(ev)=>{
+        let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(m.type==='welcome') return;
+        if(m.type==='state'){ if(this.onState) this.onState(m.state); return; }
+        if(m.type==='join'){ if(this.onJoin) this.onJoin({ id:m.id }); return; }
+        if(m.type==='leave'){ if(this.onLeave) this.onLeave({ id:m.id }); return; }
+        if(this.onIntent) this.onIntent(m, { id:m.__from }); // relayed client intent (host side)
+      };
+    });
+  },
+
+  // ---- PeerJS transport (legacy peer-to-peer fallback) ----
   async loadPeer(){
     if(window.Peer) return true;
     return new Promise((res)=>{
@@ -265,11 +334,10 @@ const Net = {
       document.head.appendChild(s);
     });
   },
-  roomCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[rand(a.length)]; return s; },
-  async host(){
+  async _peerHost(){
     if(!await this.loadPeer()) return { ok:false, err:'Could not load PeerJS (offline or blocked). Hotseat still works.' };
     return new Promise((res)=>{
-      this.code=this.roomCode(); this.isHost=true; this.mode='online';
+      this.code=this.roomCode(); this.isHost=true; this.mode='online'; this.transport='peer';
       this.peer=new window.Peer('cwksp-'+this.code);
       this.peer.on('open',()=>res({ ok:true, code:this.code }));
       this.peer.on('error',e=>res({ ok:false, err:String(e.type||e) }));
@@ -280,10 +348,10 @@ const Net = {
       });
     });
   },
-  async join(code){
+  async _peerJoin(code){
     if(!await this.loadPeer()) return { ok:false, err:'Could not load PeerJS (offline or blocked).' };
     return new Promise((res)=>{
-      this.isHost=false; this.mode='online'; this.code=code;
+      this.isHost=false; this.mode='online'; this.transport='peer'; this.code=code;
       this.peer=new window.Peer();
       this.peer.on('open',()=>{
         const conn=this.peer.connect('cwksp-'+code,{reliable:true});
@@ -296,11 +364,6 @@ const Net = {
       setTimeout(()=>res({ ok:false, err:'Timed out reaching room '+code }), 9000);
     });
   },
-  broadcastState(state){ this.conns.forEach(c=>{ try{ c.send({type:'state',state}); }catch(e){} }); },
-  sendIntent(intent){ const c=this.conns[0]; if(c){ try{ c.send(intent); }catch(e){} } },
-  teardown(){ try{ this.conns.forEach(c=>c.close()); }catch(e){} try{ this.peer&&this.peer.destroy(); }catch(e){}
-    this.peer=null; this.conns=[]; this.isHost=false; this.mode='hotseat'; this.code=null;
-    this.onState=this.onIntent=this.onJoin=this.onLeave=null; },
 };
 
 /* ============================================================
@@ -960,7 +1023,7 @@ GAMES.push({
           <p class="muted" style="margin-top:8px">Over 5 rounds you're each dealt one fae card per round; commit it to the Left, Center, or Right throne (secretly). Each throne is scored as a <b>poker hand</b> — pairs, trips, full houses, four/five of a kind from Kings & Queens, with 🌀 <b>Wylds wild</b>. The better hand holds the throne; take two of three to be crowned.</p>
           <div class="grid" style="margin-top:6px">
             <div class="tile"><div class="nm">🤖 Play vs AI</div><div class="bl">Duel the Wyldwood AI on this device.</div><button class="btn" id="ai" style="margin-top:8px">Start</button></div>
-            <div class="tile"><div class="nm">🌐 Host online</div><div class="bl">Create a room; a friend joins by code (peer-to-peer).</div><button class="btn" id="host" style="margin-top:8px">Create room</button></div>
+            <div class="tile"><div class="nm">🌐 Host online</div><div class="bl">Create a room; a friend joins by code.</div><button class="btn" id="host" style="margin-top:8px">Create room</button></div>
             <div class="tile"><div class="nm">🔑 Join online</div><div class="bl">Enter a friend's room code.</div>
               <div class="row" style="margin-top:8px"><input class="code" id="code" placeholder="CODE" maxlength="4"><button class="btn" id="join">Join</button></div></div>
           </div>
@@ -1098,7 +1161,7 @@ GAMES.push({
     // ---- UI ----
     function lobby(){
       root.innerHTML=`
-        <p class="muted">Test any card game with friends. Pick a mode. <b>Hotseat</b> = one screen (pass the device). <b>Online</b> = each player on their own browser via a 4-letter room code (peer-to-peer; works best on home networks).</p>
+        <p class="muted">Test any card game with friends. Pick a mode. <b>Hotseat</b> = one screen (pass the device). <b>Online</b> = each player on their own browser via a 4-letter room code.</p>
         <div class="grid">
           <div class="tile"><div class="nm">🎲 Hotseat</div><div class="bl">One screen, switch seats with a tap. Always works.</div>
             <div class="row" style="margin-top:8px"><label class="muted">Seats</label>
