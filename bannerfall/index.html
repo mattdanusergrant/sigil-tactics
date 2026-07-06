@@ -153,7 +153,8 @@ const BY_RARITY={ common:['cavalier','archer'], rare:['knight','rogue'], epic:['
 // ── economy / balance knobs ───────────────────────────────────────────────
 const COLS=7, ROWS=11;
 const MATCH_TIME=210;
-const START_GOLD=50, GOLD_CAP=300, GOLD_DRIP=3.2;
+const START_GOLD=50, GOLD_CAP=300;
+const INCOME_EVERY=3, BASE_TICK=10, MINE_TICK=10;   // passive income arrives as +10 lumps (plus per mine) every few seconds
 const UNIT_CAP=22;
 const AI_EVERY=1.4;
 
@@ -165,7 +166,7 @@ function cubeDist(a,b){ return (Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z
 
 // ── state ────────────────────────────────────────────────────────────────
 let hexes=[], hexById={}, units=[], you, ai, running=false, over=false;
-let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, clock=MATCH_TIME, toastT=0, firstBuild=false;
+let SIZE=28, OX=0, OY=0, tPrev=0, fx=[], aiAcc=0, incomeAcc=0, clock=MATCH_TIME, toastT=0, firstBuild=false;
 
 function hid(col,row){ return row*COLS+col; }
 function inBounds(col,row){ return col>=0&&col<COLS&&row>=0&&row<ROWS; }
@@ -293,8 +294,11 @@ function step(dt){
   if(!running) return;
   clock-=dt;
   const c=counts(); incCache=c;
-  you.gold=Math.min(GOLD_CAP, you.gold+(GOLD_DRIP+c.yInc*BLD.mine.income)*dt);
-  ai.gold =Math.min(GOLD_CAP, ai.gold +(GOLD_DRIP+c.aInc*BLD.mine.income)*dt);
+  incomeAcc+=dt;
+  if(incomeAcc>=INCOME_EVERY){ incomeAcc-=INCOME_EVERY;
+    you.gold=Math.min(GOLD_CAP, you.gold + BASE_TICK + c.yInc*MINE_TICK);
+    ai.gold =Math.min(GOLD_CAP, ai.gold  + BASE_TICK + c.aInc*MINE_TICK);
+  }
   aiAcc+=dt; if(aiAcc>=AI_EVERY){ aiAcc=0; aiTurn(); }
 
   for(const h of hexes){ if(!h.b) continue; const B=h.b; B.cd-=dt;
@@ -385,7 +389,7 @@ function draw(){
 // ── HUD ────────────────────────────────────────────────────────────────────
 function hud(){
   $('gold').textContent=Math.floor(you.gold);
-  $('rate').textContent='▲'+(GOLD_DRIP+incCache.yInc*BLD.mine.income).toFixed(1)+'/s';
+  $('rate').textContent='+'+(BASE_TICK+incCache.yInc*MINE_TICK)+'/'+INCOME_EVERY+'s';
   const eHP=Math.max(0,ai.city.b.hp)/CITY.hp, yHP=Math.max(0,you.city.b.hp)/CITY.hp;
   const fill=Math.max(3,Math.min(97, 50+((1-eHP)-(1-yHP))*50));   // your keep-damage lead pushes the bar
   $('tugfill').style.width=fill+'%'; $('tugdiv').style.left=fill+'%';
@@ -399,7 +403,7 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
 function loop(now){ const dt=Math.min(0.05,(now-tPrev)/1000||0); tPrev=now; step(dt); draw(); hud(); requestAnimationFrame(loop); }
 function resize(){ const r=cv.getBoundingClientRect(); cv.width=r.width|0; cv.height=r.height|0; layout(); }
 function start(){
-  buildBoard(); units=[]; fx=[]; aiAcc=0; clock=MATCH_TIME; firstBuild=false; over=false; running=true; incCache={yInc:0,aInc:0};
+  buildBoard(); units=[]; fx=[]; aiAcc=0; incomeAcc=0; clock=MATCH_TIME; firstBuild=false; over=false; running=true; incCache={yInc:0,aInc:0};
   layout();
   $('start').classList.remove('show'); $('end').classList.remove('show');
   setTimeout(()=>toast('Each tile shows what it builds — tap a glowing one'),300);
