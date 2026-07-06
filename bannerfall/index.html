@@ -76,7 +76,7 @@
       <p>A 3½-minute tactics duel. Build out from your keep, recruit heroes, and storm theirs.</p>
       <div class="how">
         <b>1.</b> Every tile next to yours shows <b>what it builds</b> and its cost. Tap a <b>glowing tile</b> to raise it.<br>
-        <b>2.</b> You start with one <b>⛏ Mine</b> — they grow gold and are <b>rare</b>, so grab any you see · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
+        <b>2.</b> <b>⛏ Mine (50)</b> grows gold and is <b>rare</b> — you'll usually get one option near your keep, so grab it · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
         <b>3.</b> Your camps' heroes <b>auto-march</b> at the enemy and assault their <b>keep</b>. Smash it to 0 before they smash yours — most damage dealt wins at 0:00.
       </div>
       <button class="btn" id="startBtn">Take the field →</button>
@@ -182,11 +182,12 @@ function buildBoard(){
   const yc=hexById[hid(mid,ROWS-2)], ac=hexById[hid(mid,1)];
   makeCity(yc,'you'); makeCity(ac,'ai');
   you={city:yc, gold:START_GOLD}; ai={city:ac, gold:START_GOLD};
-  for(const [side,city] of [['you',yc],['ai',ac]]){   // start with ONE Mine already built; a Recruit tile adjacent
+  for(const city of [yc,ac]){   // opening ring: at most ONE Mine to buy (usually one, sometimes none, never two) + a Recruit option
     const ns=neighborsOf(city).filter(n=>!n.b);
-    const m=ns[0]; m.pre=null; m.claimedBy=side; m.owner=side; m.b={type:'mine',owner:side,glyph:'⛏',hp:BLD.mine.hp,maxhp:BLD.mine.hp,cd:0};
-    const rest=ns.slice(1);
-    if(rest.length && !rest.some(n=>PRE[n.pre].kind==='recruit')) rest[0].pre='rec50';
+    const mines=ns.filter(n=>n.pre==='mine');
+    for(let i=1;i<mines.length;i++) mines[i].pre='rec50';                                     // never two
+    if(mines.length===0 && Math.random()<0.8) (ns.find(n=>n.pre!=='mine')||ns[0]).pre='mine'; // usually seed one; ~20% start mineless
+    if(!ns.some(n=>PRE[n.pre].kind==='recruit')) (ns.find(n=>PRE[n.pre].kind!=='mine')||ns[1]).pre='rec50';
   }
 }
 function makeCity(h,owner){ h.owner=owner; h.claimedBy=owner; h.pre=null; h.b={type:'city',owner,glyph:'♜',hp:CITY.hp,maxhp:CITY.hp,cd:0}; }
@@ -424,6 +425,7 @@ window.__bf={
   get s(){ const c=counts(); return {you,ai,units,clock,running,over,yPush:c.yPush,aPush:c.aPush,yInc:c.yInc,
     youKeep:you.city.b.hp, aiKeep:ai.city.b.hp, buildings:hexes.filter(h=>h.b).length}; },
   start, step, claimableFor, costFor, counts,
+  youRing(){ return [...claimableFor('you')].map(i=>PRE[hexById[i].pre].kind); },   // opening tile kinds (test)
   forceBuild(prefKind){ const ids=[...claimableFor('you')].map(i=>hexById[i]);
     const match=h=>{ if(!prefKind) return true; return h.pre===prefKind || PRE[h.pre].kind===prefKind; };
     let cands=ids.filter(h=>match(h)&&you.gold>=PRE[h.pre].cost);
