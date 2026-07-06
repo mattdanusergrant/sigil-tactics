@@ -154,7 +154,7 @@ const BY_RARITY={ common:['cavalier','archer'], rare:['knight','rogue'], epic:['
 const COLS=7, ROWS=11;
 const MATCH_TIME=210;
 const START_GOLD=50, GOLD_CAP=300;
-const INCOME_EVERY=3, BASE_TICK=10, MINE_TICK=10;   // passive income arrives as +10 lumps (plus per mine) every few seconds
+const INCOME_EVERY=5, BASE_TICK=10, MINE_TICK=10;   // +10 base every 5s (= +2/s, per the match report) plus +10 per mine
 const UNIT_CAP=22;
 const AI_EVERY=1.4;
 
@@ -322,7 +322,7 @@ function step(dt){
       const goal=(eb.t?eb.t:(u.owner==='you'?ai.city:you.city)).cube;
       let nx=null,nd=1e9;
       for(const nb of neighborsOf(me)){ if(nb.b) continue; const d=cubeDist(nb.cube,goal); if(d<nd){nd=d;nx=nb;} }
-      if(nx){ u.hexId=nx.id; u.mcd=u.mv; }   // heroes march & fight; they do NOT recolor tiles
+      if(nx){ u.hexId=nx.id; u.mcd=u.mv; nx.owner=u.owner; nx.flash=Math.max(nx.flash,0.5); }   // heroes claim ground as they march
       else u.mcd=u.mv*0.5;
     }
   }
@@ -435,7 +435,7 @@ window.__bf={
     let cands=ids.filter(h=>match(h)&&you.gold>=PRE[h.pre].cost);
     if(!cands.length) cands=ids.filter(h=>PRE[h.pre].kind!=='mystery'&&you.gold>=PRE[h.pre].cost);
     if(!cands.length) cands=ids.filter(h=>you.gold>=PRE[h.pre].cost);
-    cands.sort((a,b)=>cubeDist(a.cube,ai.city.cube)-cubeDist(b.cube,ai.city.cube)); // expand FORWARD toward the enemy (competent play)
+    cands.sort((a,b)=>cubeDist(a.cube,you.city.cube)-cubeDist(b.cube,you.city.cube)); // build compact near home (safe production), like the AI
     const h=cands[0]; if(h){ you.gold-=PRE[h.pre].cost; const r=claim('you',h); return r.kind==='recruit'?r.rar:r.kind; } return null; },
   PRE, HEROES };
 })();
