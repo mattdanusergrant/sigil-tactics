@@ -77,7 +77,7 @@
       <div class="how">
         <b>1.</b> Every tile next to yours shows <b>what it builds</b> and its cost. Tap a <b>glowing tile</b> to raise it.<br>
         <b>2.</b> You start with one <b>⛏ Mine</b> — they grow gold and are <b>rare</b>, so grab any you see · <b>⚔ Recruit (50/100/250)</b> builds a camp that rolls a hero and <b>keeps summoning it</b> — pricier tiles roll rarer heroes · <b>♜ Tower (100)</b> defends · <b>? (25)</b> gambles: usually nothing, sometimes a camp.<br>
-        <b>3.</b> Heroes march the front. Push their color off the map — take their <b>keep</b>, or lead the banner bar at 0:00.
+        <b>3.</b> Your camps' heroes <b>auto-march</b> at the enemy and assault their <b>keep</b>. Smash it to 0 before they smash yours — most damage dealt wins at 0:00.
       </div>
       <button class="btn" id="startBtn">Take the field →</button>
     </div>
@@ -132,10 +132,10 @@ const RAR_COL={common:'#cfd8e6', rare:'#6fa8ff', epic:'#c79bff', legendary:'#f2c
 
 // ── buildings ─────────────────────────────────────────────────────────────
 const BLD={ mine:{hp:64, income:3.2}, tower:{hp:150, range:2.6, dmg:7, fire:0.6} };
-const CITY={hp:1000, range:3.2, dmg:9, fire:0.45};   // true fortress — capture is rare; most games decided on territory at 0:00
+const CITY={hp:600, range:3.0, dmg:7, fire:0.5};   // keep HP = the win bar; a committed 15+ swarm breaks it, a trickle can't
 
-// a Recruit building rolls ONE hero at creation, then summons it on a timer (by rarity)
-const SPAWN_EVERY={common:4.6, rare:6.2, epic:8.0, legendary:11.0};
+// a Recruit building rolls ONE hero at creation, then summons it on a timer (~10-12s, by rarity)
+const SPAWN_EVERY={common:9.0, rare:10.5, epic:12.0, legendary:14.0};
 const REC_HP={common:42, rare:58, epic:74, legendary:98};
 
 // ── hero roster by rarity ─────────────────────────────────────────────────
@@ -154,7 +154,7 @@ const BY_RARITY={ common:['cavalier','archer'], rare:['knight','rogue'], epic:['
 const COLS=7, ROWS=11;
 const MATCH_TIME=210;
 const START_GOLD=50, GOLD_CAP=300, GOLD_DRIP=3.2;
-const UNIT_CAP=26;
+const UNIT_CAP=22;
 const AI_EVERY=1.4;
 
 // ── hex math (pointy-top, odd-r offset) ──────────────────────────────────
@@ -298,12 +298,9 @@ function step(dt){
 
   for(const h of hexes){ if(!h.b) continue; const B=h.b; B.cd-=dt;
     if(B.type==='recruit'&&B.cd<=0){ B.cd=SPAWN_EVERY[B.rar]; if(popOf(B.owner)<UNIT_CAP) spawnHero(B.owner,B.hero,h); }
-    if(B.type==='city'&&B.cd<=0){                 // keep fires on the WHOLE approaching swarm (AoE) — hard to storm
-      let hit=null; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; if(cubeDist(h.cube,hexById[o.hexId].cube)<=CITY.range){ o.hp-=CITY.dmg; hit=o; } }
-      if(hit){ B.cd=CITY.fire; hitFx(hexById[hit.hexId]); }
-    }
-    if(B.type==='tower'&&B.cd<=0){                 // tower: single target
-      const spec=BLD.tower; let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
+    if((B.type==='city'||B.type==='tower')&&B.cd<=0){   // single-target standard attack — a big swarm can overwhelm a keep
+      const spec=B.type==='city'?CITY:BLD.tower;
+      let tgt=null,td=1e9; for(const o of units){ if(o.owner===B.owner||o.hp<=0)continue; const d=cubeDist(h.cube,hexById[o.hexId].cube); if(d<=spec.range&&d<td){td=d;tgt=o;} }
       if(tgt){ tgt.hp-=spec.dmg; B.cd=spec.fire; hitFx(hexById[tgt.hexId]); }
     }
   }
@@ -320,7 +317,7 @@ function step(dt){
       const goal=(eb.t?eb.t:(u.owner==='you'?ai.city:you.city)).cube;
       let nx=null,nd=1e9;
       for(const nb of neighborsOf(me)){ if(nb.b) continue; const d=cubeDist(nb.cube,goal); if(d<nd){nd=d;nx=nb;} }
-      if(nx){ u.hexId=nx.id; u.mcd=u.mv; nx.owner=u.owner; nx.flash=Math.max(nx.flash,0.6); }
+      if(nx){ u.hexId=nx.id; u.mcd=u.mv; }   // heroes march & fight; they do NOT recolor tiles
       else u.mcd=u.mv*0.5;
     }
   }
@@ -330,9 +327,9 @@ function step(dt){
     if(h.flash>0) h.flash=Math.max(0,h.flash-dt*2.2); }
   fx=fx.filter(f=>(f.t-=dt)>0);
 
-  if(ai.city.b.hp<=0) return finish('city',true);
-  if(you.city.b.hp<=0) return finish('city',false);
-  if(clock<=0){ const win=c.yPush!==c.aPush?c.yPush>c.aPush:true; return finish('time',win,c); }
+  if(ai.city.b.hp<=0) return finish('keep',true);
+  if(you.city.b.hp<=0) return finish('keep',false);
+  if(clock<=0){ return finish('time', ai.city.b.hp<=you.city.b.hp); }   // most keep damage dealt wins
 }
 function hitFx(h){ fx.push({x:h.px,y:h.py,t:0.28,max:0.28}); }
 
@@ -388,11 +385,10 @@ function draw(){
 function hud(){
   $('gold').textContent=Math.floor(you.gold);
   $('rate').textContent='▲'+(GOLD_DRIP+incCache.yInc*BLD.mine.income).toFixed(1)+'/s';
-  const c=counts();
-  const yp=c.aHalf?c.yPush/c.aHalf:0, ap=c.yHalf?c.aPush/c.yHalf:0;
-  const fill=Math.max(4,Math.min(96, 50+(yp-ap)*50));
+  const eHP=Math.max(0,ai.city.b.hp)/CITY.hp, yHP=Math.max(0,you.city.b.hp)/CITY.hp;
+  const fill=Math.max(3,Math.min(97, 50+((1-eHP)-(1-yHP))*50));   // your keep-damage lead pushes the bar
   $('tugfill').style.width=fill+'%'; $('tugdiv').style.left=fill+'%';
-  $('ypush').textContent='held '+Math.round(yp*100)+'%'; $('apush').textContent=Math.round(ap*100)+'% held';
+  $('ypush').textContent='enemy keep '+Math.round(eHP*100)+'%'; $('apush').textContent='your keep '+Math.round(yHP*100)+'%';
   const t=Math.max(0,clock|0), m=t/60|0, sc=(t%60);
   const tm=$('timer'); tm.textContent=m+':'+(sc<10?'0':'')+sc; tm.className='timer'+(t<=30?' warn':'');
 }
@@ -407,15 +403,15 @@ function start(){
   $('start').classList.remove('show'); $('end').classList.remove('show');
   setTimeout(()=>toast('Each tile shows what it builds — tap a glowing one'),300);
 }
-function finish(reason,win,c){
+function finish(reason,win){
   running=false; over=true;
-  $('endTitle').textContent=win?'The field is yours':'Your keep has fallen';
+  $('endTitle').textContent=win?'The keep is yours':'Your keep has fallen';
   $('endTitle').parentElement.className='over show '+(win?'win':'lose');
   let msg;
-  if(reason==='city') msg = win ? 'You stormed their keep. Economy into heroes into the push — that\'s the loop.'
-                                : 'They breached your keep. Screen your Mines with Towers and recruit rarer heroes.';
-  else { c=c||counts(); msg = win ? `Time — you held more of their ground (${c.yPush} vs ${c.aPush} tiles). The field is yours.`
-                                   : `Time — they held more of your ground (${c.aPush} vs ${c.yPush} tiles). Recruit heroes earlier next time.`; }
+  if(reason==='keep') msg = win ? 'Their keep is rubble. Expand toward them, mass an army, break the gate — that\'s the loop.'
+                                : 'They broke your keep. Screen it with Towers and drive your own assault harder.';
+  else msg = win ? `Time — their keep was closer to falling (${Math.max(0,Math.round(ai.city.b.hp))} vs ${Math.max(0,Math.round(you.city.b.hp))} HP left). Victory.`
+                 : `Time — your keep took the worse beating (${Math.max(0,Math.round(you.city.b.hp))} vs ${Math.max(0,Math.round(ai.city.b.hp))} HP left). Push the assault sooner.`;
   $('endMsg').textContent=msg;
 }
 $('startBtn').onclick=start;
@@ -426,14 +422,14 @@ buildBoard(); resize(); requestAnimationFrame(loop);
 // headless test hook
 window.__bf={
   get s(){ const c=counts(); return {you,ai,units,clock,running,over,yPush:c.yPush,aPush:c.aPush,yInc:c.yInc,
-    buildings:hexes.filter(h=>h.b).length}; },
+    youKeep:you.city.b.hp, aiKeep:ai.city.b.hp, buildings:hexes.filter(h=>h.b).length}; },
   start, step, claimableFor, costFor, counts,
   forceBuild(prefKind){ const ids=[...claimableFor('you')].map(i=>hexById[i]);
     const match=h=>{ if(!prefKind) return true; return h.pre===prefKind || PRE[h.pre].kind===prefKind; };
     let cands=ids.filter(h=>match(h)&&you.gold>=PRE[h.pre].cost);
     if(!cands.length) cands=ids.filter(h=>PRE[h.pre].kind!=='mystery'&&you.gold>=PRE[h.pre].cost);
     if(!cands.length) cands=ids.filter(h=>you.gold>=PRE[h.pre].cost);
-    cands.sort((a,b)=>PRE[a.pre].cost-PRE[b.pre].cost);
+    cands.sort((a,b)=>cubeDist(a.cube,ai.city.cube)-cubeDist(b.cube,ai.city.cube)); // expand FORWARD toward the enemy (competent play)
     const h=cands[0]; if(h){ you.gold-=PRE[h.pre].cost; const r=claim('you',h); return r.kind==='recruit'?r.rar:r.kind; } return null; },
   PRE, HEROES };
 })();
